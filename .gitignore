@@ -1,0 +1,52 @@
+# Environment
+.env
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Data — do not commit databases or user data
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite*
+data/*.db.bak
+data/*.bak
+
+# ML model artifacts
+models/*.joblib
+models/*.pkl
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/node_modules/
+npm-debug.log*
+.vite/
+
+# Docker / deploy runtime state
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

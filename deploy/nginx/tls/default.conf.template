@@ -1,0 +1,106 @@
+# RouteLLM nginx template — TLS profile.
+# Rendered by the official image's envsubst entrypoint: ${API_TOKEN} is the
+# only placeholder, always defined by docker-compose.
+#
+# Certificates are mounted from deploy/nginx/tls/certs/:
+#   fullchain.pem, privkey.pem   (e.g. via certbot, or self-signed for a lab —
+#                                see deploy/nginx/tls/README.md)
+
+# Plain HTTP: redirect everything to HTTPS (ACME renewal paths excepted).
+server {
+    listen 80;
+    server_name _;
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+
+    root  /usr/share/nginx/html;
+    index index.html;
+
+    server_tokens off;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/json application/javascript
+               text/xml application/xml image/svg+xml;
+
+    # Security headers at server level so every response inherits them
+    # (locations that declare their own add_header re-state them below —
+    # nginx does not merge add_header across levels).
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    # ── API ─────────────────────────────────────────────────────
+    # Trailing slash on proxy_pass strips the /api prefix. The shared
+    # token is injected here so the browser bundle never contains it;
+    # an empty ${API_TOKEN} drops the header, which fails closed (401)
+    # whenever the backend requires auth.
+    location /api/ {
+        proxy_pass http://api:8000/;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-API-Token       "${API_TOKEN}";
+
+        # Routing calls wait on model inference: cold starts and long
+        # generations routinely exceed 120 s.
+        proxy_connect_timeout 10s;
+        proxy_read_timeout    180s;
+        proxy_send_timeout    180s;
+    }
+
+    location = /api {
+        return 301 /api/;
+    }
+
+    # ── SPA ─────────────────────────────────────────────────────
+    # Hashed build assets: cache aggressively. `expires` sets Cache-Control
+    # itself, so server-level security headers are still inherited here.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+    }
+
+    # The shell must revalidate so a redeployed build shows up at once.
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+    }
+
+    # Client-side routes fall back to the shell; the internal redirect to
+    # /index.html re-enters the exact-match location above.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

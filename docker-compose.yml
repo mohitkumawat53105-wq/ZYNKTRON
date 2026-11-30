@@ -1,0 +1,88 @@
+# RouteLLM — containerized deployment.
+#
+#   docker compose up --build              API + React UI behind nginx (HTTP)
+#   NGINX_TEMPLATE=tls docker compose up    TLS profile — certs required
+#   docker compose --profile ollama up      also start a bundled Ollama
+#
+# Secrets are read from .env (git-ignored): API_AUTH_TOKEN, GEMINI_API_KEY.
+# The browser never receives API_AUTH_TOKEN — nginx injects it at the edge.
+
+name: routellm
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: routellm-api:0.1.0
+    restart: unless-stopped
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: "8000"
+      # Traffic arrives at /api through the proxy, so generated docs URLs
+      # and the OpenAPI "servers" entry must carry the prefix. Routes match
+      # on path regardless, so container-internal calls are unaffected.
+      UVICORN_ROOT_PATH: /api
+      # Secrets and deployment config — defaults keep the deployment closed
+      # and privacy-preserving when .env omits them.
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_ENABLED: ${GEMINI_ENABLED:-false}
+      STORE_PROMPTS: ${STORE_PROMPTS:-false}
+      # Provider/runtime tuning, inherited from .env when present.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      OLLAMA_CODING_MODEL: ${OLLAMA_CODING_MODEL:-qwen3.5:4b}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}
+      OLLAMA_NUM_PREDICT: ${OLLAMA_NUM_PREDICT:-512}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-10m}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-120}
+      DEFAULT_CLASSIFIER: ${DEFAULT_CLASSIFIER:-rule_based}
+      # Fixed container paths (see Dockerfile).
+      DATABASE_PATH: /srv/routellm/data/routellm.db
+      ML_MODEL_PATH: /srv/routellm/models/classifier.joblib
+    ports:
+      # Loopback only — the public entry point is the web service.
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      # Named volume: seeded with data/evaluation/ from the image on first
+      # run, then persists the SQLite history across container updates.
+      - routellm-data:/srv/routellm/data
+    extra_hosts:
+      # Reach an Ollama running on the host (Linux; Docker Desktop on
+      # Windows/macOS provides this name natively).
+      - "host.docker.internal:host-gateway"
+
+  web:
+    build:
+      context: ./frontend
+    image: routellm-web:0.1.0
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    environment:
+      # Injected into every proxied /api request by the nginx template.
+      # Must always be defined: an empty value drops the header entirely,
+      # so an unconfigured edge fails closed (401) when auth is required.
+      API_TOKEN: ${API_AUTH_TOKEN:-}
+    volumes:
+      # NGINX_TEMPLATE=http (default) or =tls selects the profile.
+      - ./deploy/nginx/${NGINX_TEMPLATE:-http}:/etc/nginx/templates:ro
+      - ./deploy/nginx/tls/certs:/etc/nginx/certs:ro
+
+  # Optional bundled Ollama instead of one on the host:
+  #   docker compose --profile ollama up --build
+  # and set OLLAMA_BASE_URL=http://ollama:11434 in .env.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  routellm-data:
+  ollama-models:

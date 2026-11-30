@@ -1,0 +1,199 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 7% 3%;
+    --foreground: 0 0% 96%;
+    --card: 210 6% 5%;
+    --card-foreground: 0 0% 96%;
+    --popover: 210 6% 6%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 72 100% 62%;
+    --primary-foreground: 0 0% 4%;
+    --secondary: 210 5% 10%;
+    --secondary-foreground: 0 0% 92%;
+    --muted: 210 5% 10%;
+    --muted-foreground: 220 6% 56%;
+    --accent: 210 5% 12%;
+    --accent-foreground: 0 0% 96%;
+    --destructive: 0 72% 56%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 6% 13%;
+    --input: 220 6% 15%;
+    --ring: 72 100% 62%;
+    --radius: 1rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100vh;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(215, 255, 62, 0.24);
+    color: #fff;
+  }
+
+  *:focus-visible {
+    outline: 2px solid rgba(215, 255, 62, 0.55);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.18);
+    background-clip: content-box;
+    border: 3px solid transparent;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  /* Subtle dotted grid used behind the hero sections. */
+  .dot-grid {
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: center center;
+  }
+
+  .dot-grid-mask {
+    -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 40%, #000 25%, transparent 78%);
+    mask-image: radial-gradient(ellipse 70% 65% at 50% 40%, #000 25%, transparent 78%);
+  }
+
+  .surface {
+    @apply rounded-2xl border border-white/[0.07] bg-white/[0.023];
+  }
+
+  .hairline {
+    @apply border-white/[0.07];
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .glow-text {
+    text-shadow: 0 0 48px rgba(215, 255, 62, 0.22);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+
+  .markdown {
+    @apply text-[13.5px] leading-relaxed text-white/80;
+  }
+  .markdown p {
+    @apply mb-3 last:mb-0;
+  }
+  .markdown h1,
+  .markdown h2,
+  .markdown h3 {
+    @apply mb-2 mt-4 font-semibold text-white first:mt-0;
+  }
+  .markdown h1 {
+    @apply text-lg;
+  }
+  .markdown h2 {
+    @apply text-base;
+  }
+  .markdown h3 {
+    @apply text-sm;
+  }
+  .markdown ul,
+  .markdown ol {
+    @apply mb-3 list-outside space-y-1 pl-5;
+  }
+  .markdown ul {
+    @apply list-disc;
+  }
+  .markdown ol {
+    @apply list-decimal;
+  }
+  .markdown code {
+    @apply rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[12px] text-lime;
+  }
+  .markdown pre {
+    @apply mb-3 overflow-x-auto rounded-xl border border-white/10 bg-black/50 p-4;
+  }
+  .markdown pre code {
+    @apply bg-transparent p-0 text-[12px] text-white/80;
+  }
+  .markdown blockquote {
+    @apply mb-3 border-l-2 border-lime/40 pl-3 text-white/60;
+  }
+  .markdown a {
+    @apply text-lime underline underline-offset-2;
+  }
+  .markdown strong {
+    @apply font-semibold text-white;
+  }
+  .markdown table {
+    @apply mb-3 w-full border-collapse text-left text-[12px];
+  }
+  .markdown th,
+  .markdown td {
+    @apply border border-white/10 px-2 py-1.5;
+  }
+}
+
+@layer utilities {
+  .animate-delay-100 {
+    animation-delay: 100ms;
+  }
+  .animate-delay-200 {
+    animation-delay: 200ms;
+  }
+  .animate-delay-300 {
+    animation-delay: 300ms;
+  }
+}

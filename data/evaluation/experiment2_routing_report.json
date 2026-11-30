@@ -1,0 +1,214 @@
+{
+  "experiment": "Experiment 2 - Routing Evaluation",
+  "benchmark_prompts_count": 5,
+  "hardware_environment": {
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop (4GB VRAM)",
+    "system_ram": "16 GB",
+    "os": "Windows",
+    "ollama_model": "qwen3.5:4b",
+    "gemini_model": "gemini-2.0-flash"
+  },
+  "configurations": [
+    {
+      "configuration": "Config 1: Fixed Baseline",
+      "strategy": "fixed",
+      "sample_count": 5,
+      "mean_latency_ms": 11262.09,
+      "median_latency_ms": 11428.01,
+      "avg_quality_score": 5,
+      "success_rate_pct": 100.0,
+      "fallback_rate_pct": 0.0,
+      "details": [
+        {
+          "prompt_id": "code_1",
+          "category_expected": "coding",
+          "category_detected": "coding",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11432.6,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "A palindrome is a word that reads the same forwards and backwards. I need to wri"
+        },
+        {
+          "prompt_id": "math_1",
+          "category_expected": "math",
+          "category_detected": "math",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11428.01,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:** The user wants me to solve a lin"
+        },
+        {
+          "prompt_id": "reas_1",
+          "category_expected": "reasoning",
+          "category_detected": "reasoning",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11231.56,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Here's a thinking process that leads to the comparison between synchronous and a"
+        },
+        {
+          "prompt_id": "summ_1",
+          "category_expected": "summarization",
+          "category_detected": "summarization",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 10519.82,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:**     *   Topic: Water Cycle (Hydr"
+        },
+        {
+          "prompt_id": "gen_1",
+          "category_expected": "general",
+          "category_detected": "general",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11698.48,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:** The user is asking for the capit"
+        }
+      ]
+    },
+    {
+      "configuration": "Config 2: Rule-Based Routing",
+      "strategy": "rule_based",
+      "sample_count": 5,
+      "mean_latency_ms": 11295.31,
+      "median_latency_ms": 11174.28,
+      "avg_quality_score": 5,
+      "success_rate_pct": 100.0,
+      "fallback_rate_pct": 0.0,
+      "details": [
+        {
+          "prompt_id": "code_1",
+          "category_expected": "coding",
+          "category_detected": "coding",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 10909.27,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "A palindrome is a word that reads the same forwards and backwards. I need to wri"
+        },
+        {
+          "prompt_id": "math_1",
+          "category_expected": "math",
+          "category_detected": "math",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11174.28,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:** The user wants me to solve a lin"
+        },
+        {
+          "prompt_id": "reas_1",
+          "category_expected": "reasoning",
+          "category_detected": "reasoning",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11513.28,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Here's a thinking process that leads to the comparison between synchronous and a"
+        },
+        {
+          "prompt_id": "summ_1",
+          "category_expected": "summarization",
+          "category_detected": "summarization",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11055.37,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:**     *   Topic: Water Cycle (Hydr"
+        },
+        {
+          "prompt_id": "gen_1",
+          "category_expected": "general",
+          "category_detected": "general",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11824.33,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:** The user is asking for the capit"
+        }
+      ]
+    },
+    {
+      "configuration": "Config 3: ML-Based Routing",
+      "strategy": "ml_based",
+      "sample_count": 5,
+      "mean_latency_ms": 11994.82,
+      "median_latency_ms": 11597.02,
+      "avg_quality_score": 5,
+      "success_rate_pct": 100.0,
+      "fallback_rate_pct": 0.0,
+      "details": [
+        {
+          "prompt_id": "code_1",
+          "category_expected": "coding",
+          "category_detected": "coding",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 10830.49,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "A palindrome is a word that reads the same forwards and backwards. I need to wri"
+        },
+        {
+          "prompt_id": "math_1",
+          "category_expected": "math",
+          "category_detected": "math",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11597.02,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:** The user wants me to solve a lin"
+        },
+        {
+          "prompt_id": "reas_1",
+          "category_expected": "reasoning",
+          "category_detected": "reasoning",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11203.57,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Here's a thinking process that leads to the comparison between synchronous and a"
+        },
+        {
+          "prompt_id": "summ_1",
+          "category_expected": "summarization",
+          "category_detected": "summarization",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 14599.64,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:**     *   Topic: Water Cycle (Hydr"
+        },
+        {
+          "prompt_id": "gen_1",
+          "category_expected": "general",
+          "category_detected": "unknown",
+          "target": "ollama:qwen3.5:4b",
+          "latency_ms": 11743.38,
+          "status": "success",
+          "fallback_used": false,
+          "quality_score": 5,
+          "preview": "Thinking Process:  1.  **Analyze the Request:** The user is asking for the capit"
+        }
+      ]
+    }
+  ]
+}

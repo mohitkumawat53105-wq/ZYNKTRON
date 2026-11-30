@@ -1,0 +1,9 @@
+# Build context for the frontend image (docker-compose sets context: ./frontend).
+node_modules/
+dist/
+.env
+.env.*
+*.local
+npm-debug.log*
+Dockerfile
+.dockerignore

@@ -1,0 +1,126 @@
+{
+  "experiment": "Experiment 1 - Classification Evaluation",
+  "dataset_size": 120,
+  "train_size": 84,
+  "test_size": 36,
+  "classes": [
+    "coding",
+    "general",
+    "math",
+    "reasoning",
+    "summarization",
+    "unknown"
+  ],
+  "rule_based": {
+    "accuracy": 0.8611111111111112,
+    "macro_precision": 0.9,
+    "macro_recall": 0.8611111111111112,
+    "macro_f1": 0.8674242424242423,
+    "confusion_matrix": [
+      [
+        4,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        5,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        5
+      ]
+    ]
+  },
+  "ml_classifier": {
+    "accuracy": 0.8055555555555556,
+    "macro_precision": 0.8505291005291005,
+    "macro_recall": 0.8055555555555555,
+    "macro_f1": 0.7948717948717948,
+    "confusion_matrix": [
+      [
+        5,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    ]
+  }
+}
