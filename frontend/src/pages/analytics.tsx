@@ -46,7 +46,7 @@ import {
   titleCase,
 } from '@/lib/format'
 
-const AXIS_TICK = { fontSize: 10, fill: 'rgba(255,255,255,0.3)' }
+const AXIS_TICK = { fontSize: 10, fill: 'rgba(0,0,0,0.35)' }
 
 export function AnalyticsPage() {
   const [days, setDays] = useState(30)
@@ -165,15 +165,15 @@ export function AnalyticsPage() {
                       <CardTitle>Volume and latency</CardTitle>
                       <CardDescription>Daily success / failure volume against average latency.</CardDescription>
                     </div>
-                    <div className="hidden items-center gap-3 text-[10px] text-white/35 sm:flex">
+                    <div className="hidden items-center gap-3 text-[10px] text-foreground/50 sm:flex">
                       <span className="flex items-center gap-1.5">
-                        <span className="size-1.5 rounded-full bg-lime" /> success
+                        <span className="size-1.5 rounded-full bg-brand" /> success
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="size-1.5 rounded-full bg-red-400" /> failure
+                        <span className="size-1.5 rounded-full bg-red-500" /> failure
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="size-1.5 rounded-full bg-sky-300" /> latency
+                        <span className="size-1.5 rounded-full bg-sky-500" /> latency
                       </span>
                     </div>
                   </CardHeader>
@@ -206,14 +206,14 @@ export function AnalyticsPage() {
                                 }
                               />
                             }
-                            cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                            cursor={{ fill: 'rgba(0,0,0,0.04)' }}
                           />
                           <Bar
                             yAxisId="left"
                             dataKey="success"
                             name="Success"
                             stackId="requests"
-                            fill="#d7ff3e"
+                            fill="#ea580c"
                             fillOpacity={0.8}
                             radius={[0, 0, 0, 0]}
                             maxBarSize={26}
@@ -223,7 +223,7 @@ export function AnalyticsPage() {
                             dataKey="failure"
                             name="Failure"
                             stackId="requests"
-                            fill="#f87171"
+                            fill="#ef4444"
                             fillOpacity={0.75}
                             radius={[3, 3, 0, 0]}
                             maxBarSize={26}
@@ -233,7 +233,7 @@ export function AnalyticsPage() {
                             type="monotone"
                             dataKey="latency"
                             name="Avg latency"
-                            stroke="#7dd3fc"
+                            stroke="#38bdf8"
                             strokeWidth={1.5}
                             dot={false}
                             connectNulls
@@ -272,35 +272,35 @@ export function AnalyticsPage() {
                             </PieChart>
                           </ResponsiveContainer>
                           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-[19px] font-medium text-white">{formatNumber(analytics.total_requests)}</span>
-                            <span className="text-[9px] uppercase tracking-[0.16em] text-white/30">requests</span>
+                            <span className="text-[19px] font-medium text-foreground">{formatNumber(analytics.total_requests)}</span>
+                            <span className="text-[9px] uppercase tracking-[0.16em] text-foreground/45">requests</span>
                           </div>
                         </div>
                         <div className="mt-2 space-y-2">
                           {providerData.map((entry, index) => {
                             const summary = analytics.latency_by_provider[entry.name]
                             return (
-                              <div key={entry.name} className="rounded-lg border border-white/[0.05] bg-white/[0.015] px-2.5 py-2">
+                              <div key={entry.name} className="rounded-lg border border-foreground/[0.05] bg-white px-2.5 py-2">
                                 <div className="flex items-center justify-between text-[11px]">
-                                  <span className="flex items-center gap-1.5 text-white/60">
+                                  <span className="flex items-center gap-1.5 text-foreground/60">
                                     <span
                                       className="size-1.5 rounded-full"
                                       style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
                                     />
                                     {titleCase(entry.name)}
                                   </span>
-                                  <span className="font-mono text-[10px] text-white/35">
+                                  <span className="font-mono text-[10px] text-foreground/50">
                                     {summary ? `${summary.count} ok` : '0 ok'} / {formatNumber(entry.value)}
                                   </span>
                                 </div>
-                                <div className="mt-1 flex items-center justify-between text-[10px] text-white/30">
+                                <div className="mt-1 flex items-center justify-between text-[10px] text-foreground/45">
                                   {summary ? (
                                     <>
                                       <span>avg {formatMs(summary.average_ms)}</span>
                                       <span>p90 {formatMs(summary.p90_ms)}</span>
                                     </>
                                   ) : (
-                                    <span className="text-white/25">no successful requests in this window</span>
+                                    <span className="text-foreground/45">no successful requests in this window</span>
                                   )}
                                 </div>
                               </div>
@@ -309,7 +309,7 @@ export function AnalyticsPage() {
                         </div>
                       </>
                     ) : (
-                      <p className="py-10 text-center text-[11px] text-white/30">No provider data in this window.</p>
+                      <p className="py-10 text-center text-[11px] text-foreground/45">No provider data in this window.</p>
                     )}
                   </CardContent>
                 </Card>
@@ -332,31 +332,31 @@ export function AnalyticsPage() {
                     <CardDescription>Reported by providers, not estimated.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5">
-                      <span className="flex items-center gap-2 text-[11.5px] text-white/50">
-                        <Gauge className="size-3.5 text-white/25" /> Input tokens
+                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                      <span className="flex items-center gap-2 text-[11.5px] text-foreground/50">
+                        <Gauge className="size-3.5 text-foreground/45" /> Input tokens
                       </span>
-                      <span className="font-mono text-[12px] text-white/80">
+                      <span className="font-mono text-[12px] text-foreground/80">
                         {formatCompact(analytics.total_input_tokens)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5">
-                      <span className="flex items-center gap-2 text-[11.5px] text-white/50">
-                        <Gauge className="size-3.5 text-white/25" /> Output tokens
+                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                      <span className="flex items-center gap-2 text-[11.5px] text-foreground/50">
+                        <Gauge className="size-3.5 text-foreground/45" /> Output tokens
                       </span>
-                      <span className="font-mono text-[12px] text-white/80">
+                      <span className="font-mono text-[12px] text-foreground/80">
                         {formatCompact(analytics.total_output_tokens)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5">
-                      <span className="flex items-center gap-2 text-[11.5px] text-white/50">
-                        <Clock className="size-3.5 text-white/25" /> Last request
+                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                      <span className="flex items-center gap-2 text-[11.5px] text-foreground/50">
+                        <Clock className="size-3.5 text-foreground/45" /> Last request
                       </span>
-                      <span className="text-[10.5px] text-white/55">
+                      <span className="text-[10.5px] text-foreground/55">
                         {analytics.last_request_at ? formatRelative(analytics.last_request_at) : '—'}
                       </span>
                     </div>
-                    <p className="text-[10px] leading-relaxed text-white/25">
+                    <p className="text-[10px] leading-relaxed text-foreground/45">
                       Providers may omit token counts. Missing values are never imputed.
                     </p>
                   </CardContent>
@@ -375,10 +375,10 @@ export function AnalyticsPage() {
                           .map(([type, count]) => (
                             <div
                               key={type}
-                              className="flex items-center justify-between gap-3 rounded-lg border border-red-400/10 bg-red-400/[0.025] px-3 py-2"
+                              className="flex items-center justify-between gap-3 rounded-lg border border-red-500/10 bg-red-500/[0.025] px-3 py-2"
                             >
-                              <span className="flex min-w-0 items-center gap-2 text-[11px] text-white/55">
-                                <TriangleAlert className="size-3 shrink-0 text-red-300/60" />
+                              <span className="flex min-w-0 items-center gap-2 text-[11px] text-foreground/55">
+                                <TriangleAlert className="size-3 shrink-0 text-red-600/60" />
                                 <span className="truncate font-mono text-[10.5px]">{type}</span>
                               </span>
                               <Badge variant="destructive">{count}</Badge>
@@ -387,8 +387,8 @@ export function AnalyticsPage() {
                       </div>
                     ) : (
                       <div className="flex flex-col items-center py-8 text-center">
-                        <ShieldCheck className="size-5 text-emerald-400/40" />
-                        <p className="mt-3 text-[11px] text-white/35">No provider errors recorded in this window.</p>
+                        <ShieldCheck className="size-5 text-emerald-500/40" />
+                        <p className="mt-3 text-[11px] text-foreground/50">No provider errors recorded in this window.</p>
                       </div>
                     )}
                   </CardContent>
@@ -408,7 +408,7 @@ export function AnalyticsPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[560px] text-left">
                         <thead>
-                          <tr className="border-y border-white/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-white/25">
+                          <tr className="border-y border-foreground/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                             <th className="px-5 py-2 font-medium">Model</th>
                             <th className="px-3 py-2 text-right font-medium">Requests</th>
                             <th className="px-3 py-2 text-right font-medium">Average</th>
@@ -421,22 +421,22 @@ export function AnalyticsPage() {
                           {modelLatency.map((entry) => (
                             <tr
                               key={entry.model}
-                              className="border-b border-white/[0.04] text-[11.5px] transition-colors last:border-0 hover:bg-white/[0.02]"
+                              className="border-b border-foreground/[0.04] text-[11.5px] transition-colors last:border-0 hover:bg-foreground/[0.02]"
                             >
-                              <td className="px-5 py-2.5 font-mono text-[10.5px] text-white/65">{entry.model}</td>
-                              <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/40">
+                              <td className="px-5 py-2.5 font-mono text-[10.5px] text-foreground/65">{entry.model}</td>
+                              <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                                 {formatNumber(entry.count)}
                               </td>
-                              <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/55">
+                              <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                                 {formatMs(entry.average_ms)}
                               </td>
-                              <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/40">
+                              <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                                 {formatMs(entry.median_ms)}
                               </td>
-                              <td className="px-5 py-2.5 text-right font-mono text-[10.5px] text-white/55">
+                              <td className="px-5 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                                 {formatMs(entry.p90_ms)}
                               </td>
-                              <td className="px-5 py-2.5 text-right font-mono text-[10.5px] text-white/40">
+                              <td className="px-5 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                                 {formatMs(entry.p95_ms)}
                               </td>
                             </tr>
@@ -445,12 +445,12 @@ export function AnalyticsPage() {
                       </table>
                     </div>
                   ) : (
-                    <p className="px-5 py-8 text-center text-[11px] text-white/30">No successful requests yet.</p>
+                    <p className="px-5 py-8 text-center text-[11px] text-foreground/45">No successful requests yet.</p>
                   )}
                 </CardContent>
               </Card>
 
-              <div className="text-center text-[9.5px] text-white/20">
+              <div className="text-center text-[9.5px] text-foreground/40">
                 Window: last {analytics.days} days · latency percentiles exclude failed requests ·
                 {formatNumber(analytics.total_requests)} total records
               </div>

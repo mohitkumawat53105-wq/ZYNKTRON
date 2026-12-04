@@ -131,7 +131,7 @@ export function HistoryPage() {
       />
 
       {systemQuery.data && !systemQuery.data.store_prompts && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/15 bg-amber-400/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-200/60">
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-500/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-200/60">
           <ShieldQuestion className="mt-0.5 size-3.5 shrink-0" />
           Prompt text storage is disabled. History still records routing metadata, latency, tokens, and errors.
           Set <span className="font-mono">STORE_PROMPTS=true</span> on the server for a local demo to search prompts.
@@ -142,7 +142,7 @@ export function HistoryPage() {
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-white/25" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-foreground/45" />
               <Input
                 value={search}
                 onChange={(event) => {
@@ -229,7 +229,7 @@ export function HistoryPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[900px] text-left">
                   <thead>
-                    <tr className="border-b border-white/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-white/25">
+                    <tr className="border-b border-foreground/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                       <th className="px-4 py-2.5 font-medium">When</th>
                       <th className="px-3 py-2.5 font-medium">Prompt / Request</th>
                       <th className="px-3 py-2.5 font-medium">Category</th>
@@ -244,39 +244,39 @@ export function HistoryPage() {
                     {records.map((record) => (
                       <tr
                         key={record.id}
-                        className="cursor-pointer border-b border-white/[0.04] text-[11.5px] transition-colors last:border-0 hover:bg-white/[0.025]"
+                        className="cursor-pointer border-b border-foreground/[0.04] text-[11.5px] transition-colors last:border-0 hover:bg-foreground/[0.025]"
                         onClick={() => setSelected(record)}
                       >
-                        <td className="whitespace-nowrap px-4 py-2.5 text-[10.5px] text-white/40">
-                          <div className="text-white/55">{formatRelative(record.created_at)}</div>
-                          <div className="mt-0.5 text-[9.5px] text-white/25" title={formatDateTime(record.created_at)}>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-[10.5px] text-foreground/55">
+                          <div className="text-foreground/55">{formatRelative(record.created_at)}</div>
+                          <div className="mt-0.5 text-[9.5px] text-foreground/45" title={formatDateTime(record.created_at)}>
                             {formatDateTime(record.created_at)}
                           </div>
                         </td>
                         <td className="max-w-[320px] px-3 py-2.5">
-                          <div className="truncate text-white/70">
+                          <div className="truncate text-foreground/70">
                             {record.prompt ? (
                               truncate(record.prompt, 90)
                             ) : (
-                              <span className="text-[10.5px] italic text-white/25">prompt not stored</span>
+                              <span className="text-[10.5px] italic text-foreground/45">prompt not stored</span>
                             )}
                           </div>
-                          <div className="mt-0.5 font-mono text-[9.5px] text-white/25">{record.id.slice(0, 13)}…</div>
+                          <div className="mt-0.5 font-mono text-[9.5px] text-foreground/45">{record.id.slice(0, 13)}…</div>
                         </td>
                         <td className="px-3 py-2.5">
                           <CategoryBadge category={record.category} />
                         </td>
-                        <td className="px-3 py-2.5 text-[10.5px] text-white/40">{titleCase(record.routing_mode)}</td>
+                        <td className="px-3 py-2.5 text-[10.5px] text-foreground/55">{titleCase(record.routing_mode)}</td>
                         <td className="px-3 py-2.5">
                           <div className="flex flex-wrap items-center gap-1">
                             <ProviderBadge provider={record.final_provider} model={record.final_model} />
                             <FallbackBadge used={record.fallback_used} />
                           </div>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[10.5px] text-white/50">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/50">
                           {formatMs(record.latency_ms)}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[10px] text-white/35">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[10px] text-foreground/50">
                           {record.input_tokens ?? '—'} / {record.output_tokens ?? '—'}
                         </td>
                         <td className="px-3 py-2.5">
@@ -288,10 +288,10 @@ export function HistoryPage() {
                 </table>
               </div>
 
-              <div className="flex flex-col gap-2 border-t border-white/[0.05] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-[10.5px] text-white/30">
-                  Showing <span className="text-white/55">{start}–{end}</span> of{' '}
-                  <span className="text-white/55">{formatNumber(total)}</span>
+              <div className="flex flex-col gap-2 border-t border-foreground/[0.05] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-[10.5px] text-foreground/45">
+                  Showing <span className="text-foreground/55">{start}–{end}</span> of{' '}
+                  <span className="text-foreground/55">{formatNumber(total)}</span>
                   {hasFilters && ' (filtered)'}
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -304,7 +304,7 @@ export function HistoryPage() {
                   >
                     <ChevronLeft className="size-3.5" />
                   </Button>
-                  <span className="min-w-[64px] text-center font-mono text-[10.5px] text-white/40">
+                  <span className="min-w-[64px] text-center font-mono text-[10.5px] text-foreground/55">
                     {page + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}
                   </span>
                   <Button
@@ -360,10 +360,10 @@ export function HistoryPage() {
 
               <div className="mt-5 space-y-4">
                 <div>
-                  <div className="mb-1.5 text-[9.5px] uppercase tracking-[0.16em] text-white/25">Prompt</div>
-                  <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-[12px] leading-relaxed text-white/70">
+                  <div className="mb-1.5 text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Prompt</div>
+                  <div className="rounded-xl border border-foreground/[0.07] bg-white p-3 text-[12px] leading-relaxed text-foreground/70">
                     {selected.prompt ?? (
-                      <span className="italic text-white/30">
+                      <span className="italic text-foreground/45">
                         Prompt text was not stored for this request.
                       </span>
                     )}
@@ -371,64 +371,64 @@ export function HistoryPage() {
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Classification</div>
+                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Classification</div>
                     <div className="mt-1.5 flex items-center gap-2">
                       <CategoryBadge category={selected.category} />
                       {selected.classification_confidence !== null && (
-                        <span className="font-mono text-[10px] text-white/40">
+                        <span className="font-mono text-[10px] text-foreground/55">
                           {formatRatio(selected.classification_confidence)}
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Mode</div>
-                    <div className="mt-1.5 text-[11.5px] text-white/65">{titleCase(selected.routing_mode)}</div>
+                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Mode</div>
+                    <div className="mt-1.5 text-[11.5px] text-foreground/65">{titleCase(selected.routing_mode)}</div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Selected target</div>
-                    <div className="mt-1.5 font-mono text-[10.5px] text-white/65">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Selected target</div>
+                    <div className="mt-1.5 font-mono text-[10.5px] text-foreground/65">
                       {selected.selected_provider}:{selected.selected_model}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Final target</div>
-                    <div className="mt-1.5 font-mono text-[10.5px] text-white/65">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Final target</div>
+                    <div className="mt-1.5 font-mono text-[10.5px] text-foreground/65">
                       {selected.final_provider}:{selected.final_model}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Latency</div>
-                    <div className="mt-1.5 font-mono text-[11px] text-white/65">{formatMs(selected.latency_ms)}</div>
+                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Latency</div>
+                    <div className="mt-1.5 font-mono text-[11px] text-foreground/65">{formatMs(selected.latency_ms)}</div>
                   </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Tokens</div>
-                    <div className="mt-1.5 font-mono text-[11px] text-white/65">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Tokens</div>
+                    <div className="mt-1.5 font-mono text-[11px] text-foreground/65">
                       {selected.input_tokens ?? '—'} in · {selected.output_tokens ?? '—'} out
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <div className="mb-1.5 text-[9.5px] uppercase tracking-[0.16em] text-white/25">Routing reason</div>
-                  <p className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3 text-[11.5px] leading-relaxed text-white/50">
+                  <div className="mb-1.5 text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Routing reason</div>
+                  <p className="rounded-xl border border-foreground/[0.06] bg-white p-3 text-[11.5px] leading-relaxed text-foreground/50">
                     {selected.routing_reason}
                   </p>
                 </div>
 
                 {selected.error_type && (
-                  <div className="rounded-xl border border-red-400/15 bg-red-400/[0.035] p-3">
-                    <div className="font-mono text-[10.5px] text-red-300/80">{selected.error_type}</div>
-                    <p className="mt-1 text-[10.5px] leading-relaxed text-white/35">
+                  <div className="rounded-xl border border-red-500/15 bg-red-500/[0.035] p-3">
+                    <div className="font-mono text-[10.5px] text-red-600/80">{selected.error_type}</div>
+                    <p className="mt-1 text-[10.5px] leading-relaxed text-foreground/50">
                       This request failed at the provider layer. The error type is recorded exactly as raised
                       by the server.
                     </p>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2">
-                  <span className="truncate font-mono text-[10px] text-white/30">{selected.id}</span>
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
+                  <span className="truncate font-mono text-[10px] text-foreground/45">{selected.id}</span>
                   <Button variant="ghost" size="sm" onClick={() => copyId(selected.id)}>
                     <Copy className="size-3" /> Copy ID
                   </Button>

@@ -19,11 +19,11 @@ function ModelCard({ model }: { model: ModelInfo }) {
     <Card
       className={cn(
         'relative overflow-hidden transition-colors',
-        available ? 'border-white/[0.09]' : 'border-white/[0.055]',
+        available ? 'border-foreground/[0.09]' : 'border-foreground/[0.055]',
       )}
     >
       {available && (
-        <div className="pointer-events-none absolute -right-16 -top-16 size-40 rounded-full bg-lime/[0.05] blur-2xl" />
+        <div className="pointer-events-none absolute -right-16 -top-16 size-40 rounded-full bg-brand/[0.05] blur-2xl" />
       )}
       <CardHeader className="flex-row items-start justify-between gap-3">
         <div className="flex items-start gap-3">
@@ -31,8 +31,8 @@ function ModelCard({ model }: { model: ModelInfo }) {
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-xl border',
               available
-                ? 'border-lime/20 bg-lime/[0.06] text-lime/80'
-                : 'border-white/[0.07] bg-white/[0.03] text-white/35',
+                ? 'border-brand/20 bg-brand/[0.06] text-brand/80'
+                : 'border-foreground/[0.07] bg-white text-foreground/50',
             )}
           >
             <ProviderIcon className="size-4" />
@@ -50,10 +50,10 @@ function ModelCard({ model }: { model: ModelInfo }) {
           className={cn(
             'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium',
             available
-              ? 'border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300'
+              ? 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-600'
               : model.enabled
-                ? 'border-amber-400/20 bg-amber-400/[0.08] text-amber-300'
-                : 'border-white/[0.07] bg-white/[0.02] text-white/35',
+                ? 'border-amber-500/20 bg-amber-500/[0.08] text-amber-600'
+                : 'border-foreground/[0.07] bg-white text-foreground/50',
           )}
         >
           <StatusDot ok={available} />
@@ -62,31 +62,31 @@ function ModelCard({ model }: { model: ModelInfo }) {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <p className="text-[11.5px] leading-relaxed text-white/40">{model.detail}</p>
+        <p className="text-[11.5px] leading-relaxed text-foreground/55">{model.detail}</p>
 
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.05]">
-          <div className="bg-[#0a0b0c] px-3 py-2.5">
-            <div className="text-[9px] uppercase tracking-[0.14em] text-white/25">Configured</div>
-            <div className="mt-1 text-[11px] text-white/65">{model.configured ? 'Yes' : 'No'}</div>
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-foreground/[0.06] bg-foreground/[0.05]">
+          <div className="bg-foreground/[0.04] px-3 py-2.5">
+            <div className="text-[9px] uppercase tracking-[0.14em] text-foreground/45">Configured</div>
+            <div className="mt-1 text-[11px] text-foreground/65">{model.configured ? 'Yes' : 'No'}</div>
           </div>
-          <div className="bg-[#0a0b0c] px-3 py-2.5">
-            <div className="text-[9px] uppercase tracking-[0.14em] text-white/25">Reachable</div>
-            <div className="mt-1 text-[11px] text-white/65">{model.reachable ? 'Yes' : 'No'}</div>
+          <div className="bg-foreground/[0.04] px-3 py-2.5">
+            <div className="text-[9px] uppercase tracking-[0.14em] text-foreground/45">Reachable</div>
+            <div className="mt-1 text-[11px] text-foreground/65">{model.reachable ? 'Yes' : 'No'}</div>
           </div>
-          <div className="bg-[#0a0b0c] px-3 py-2.5">
-            <div className="text-[9px] uppercase tracking-[0.14em] text-white/25">Verification</div>
-            <div className="mt-1 truncate font-mono text-[10.5px] text-white/55">{model.verification}</div>
+          <div className="bg-foreground/[0.04] px-3 py-2.5">
+            <div className="text-[9px] uppercase tracking-[0.14em] text-foreground/45">Verification</div>
+            <div className="mt-1 truncate font-mono text-[10.5px] text-foreground/55">{model.verification}</div>
           </div>
-          <div className="bg-[#0a0b0c] px-3 py-2.5">
-            <div className="text-[9px] uppercase tracking-[0.14em] text-white/25">Context</div>
-            <div className="mt-1 font-mono text-[10.5px] text-white/55">
+          <div className="bg-foreground/[0.04] px-3 py-2.5">
+            <div className="text-[9px] uppercase tracking-[0.14em] text-foreground/45">Context</div>
+            <div className="mt-1 font-mono text-[10.5px] text-foreground/55">
               {model.context_window ? formatNumber(model.context_window) : 'provider default'}
             </div>
           </div>
         </div>
 
         {model.base_url && (
-          <div className="flex items-center gap-2 font-mono text-[10px] text-white/25">
+          <div className="flex items-center gap-2 font-mono text-[10px] text-foreground/45">
             <Server className="size-3" />
             {model.base_url}
           </div>
@@ -121,26 +121,26 @@ export function ModelsPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.14em] text-white/30">Targets</div>
-          <div className="mt-1.5 text-[18px] font-medium text-white">{models.length || '—'}</div>
+        <div className="rounded-xl border border-foreground/[0.06] bg-white px-4 py-3">
+          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Targets</div>
+          <div className="mt-1.5 text-[18px] font-medium text-foreground">{models.length || '—'}</div>
         </div>
-        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.14em] text-white/30">Available</div>
-          <div className="mt-1.5 flex items-center gap-2 text-[18px] font-medium text-white">
+        <div className="rounded-xl border border-foreground/[0.06] bg-white px-4 py-3">
+          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Available</div>
+          <div className="mt-1.5 flex items-center gap-2 text-[18px] font-medium text-foreground">
             {models.length ? available : '—'}
-            {models.length > 0 && available > 0 && <CheckCircle2 className="size-3.5 text-emerald-400/70" />}
+            {models.length > 0 && available > 0 && <CheckCircle2 className="size-3.5 text-emerald-500/70" />}
           </div>
         </div>
-        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.14em] text-white/30">Local / Cloud</div>
-          <div className="mt-1.5 font-mono text-[14px] text-white/80">
+        <div className="rounded-xl border border-foreground/[0.06] bg-white px-4 py-3">
+          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Local / Cloud</div>
+          <div className="mt-1.5 font-mono text-[14px] text-foreground/80">
             {models.length ? `${local} / ${cloud}` : '—'}
           </div>
         </div>
-        <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.14em] text-white/30">Checked</div>
-          <div className="mt-1.5 truncate text-[10.5px] text-white/55">
+        <div className="rounded-xl border border-foreground/[0.06] bg-white px-4 py-3">
+          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Checked</div>
+          <div className="mt-1.5 truncate text-[10.5px] text-foreground/55">
             {modelsQuery.data?.checked_at ? formatDateTime(modelsQuery.data.checked_at) : '—'}
           </div>
         </div>
@@ -173,26 +173,26 @@ export function ModelsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <KeyRound className="size-3.5 text-lime/60" /> Credentials stay server-side
+              <KeyRound className="size-3.5 text-brand/60" /> Credentials stay server-side
             </CardTitle>
             <CardDescription>
               The browser never receives provider API keys. The UI can only read whether a key is configured.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-[11.5px] leading-relaxed text-white/40">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2">
+          <CardContent className="space-y-2 text-[11.5px] leading-relaxed text-foreground/55">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
               <span>Gemini key configured</span>
               <Badge variant={system?.gemini_configured ? 'success' : 'muted'}>
                 {system ? (system.gemini_configured ? 'yes' : 'no') : '—'}
               </Badge>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
               <span>Cloud generation enabled</span>
               <Badge variant={system?.gemini_active ? 'success' : 'warning'}>
                 {system ? (system.gemini_active ? 'enabled' : 'disabled') : '—'}
               </Badge>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
               <span>Prompt text stored</span>
               <Badge variant={system?.store_prompts ? 'accent' : 'muted'}>
                 {system ? (system.store_prompts ? 'enabled' : 'disabled') : '—'}
@@ -204,20 +204,20 @@ export function ModelsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="size-3.5 text-lime/60" /> How availability is decided
+              <ShieldCheck className="size-3.5 text-brand/60" /> How availability is decided
             </CardTitle>
             <CardDescription>Honest signals instead of optimistic labels.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2.5 text-[11.5px] leading-relaxed text-white/40">
+          <CardContent className="space-y-2.5 text-[11.5px] leading-relaxed text-foreground/55">
             <p>
-              <span className="text-white/65">Ollama</span> is available only when the server responds to
-              <span className="font-mono text-white/55"> /api/tags</span> and the configured model tag is installed.
+              <span className="text-foreground/65">Ollama</span> is available only when the server responds to
+              <span className="font-mono text-foreground/55"> /api/tags</span> and the configured model tag is installed.
             </p>
             <p>
-              <span className="text-white/65">Gemini</span> is available only when a key exists, cloud routing is
+              <span className="text-foreground/65">Gemini</span> is available only when a key exists, cloud routing is
               explicitly enabled, and model metadata is reachable. A key alone does not imply usable quota.
             </p>
-            <div className="flex items-start gap-2 rounded-lg border border-amber-400/15 bg-amber-400/[0.035] px-3 py-2 text-[10.5px] text-amber-200/60">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/15 bg-amber-500/[0.035] px-3 py-2 text-[10.5px] text-amber-200/60">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
               A configured key can still be rejected by Google with 403. RouteLLM keeps such a target disabled
               instead of routing traffic into a guaranteed failure.
@@ -226,8 +226,8 @@ export function ModelsPage() {
         </Card>
       </div>
 
-      <div className="flex items-center justify-center gap-2 text-[10.5px] text-white/25">
-        <Link to="/architecture" className="text-white/45 underline-offset-4 hover:text-white hover:underline">
+      <div className="flex items-center justify-center gap-2 text-[10.5px] text-foreground/45">
+        <Link to="/architecture" className="text-foreground/55 underline-offset-4 hover:text-foreground hover:underline">
           See the full request lifecycle
         </Link>
         <span>·</span>
@@ -235,7 +235,7 @@ export function ModelsPage() {
           href={`${import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'}/docs`}
           target="_blank"
           rel="noreferrer"
-          className="text-white/45 underline-offset-4 hover:text-white hover:underline"
+          className="text-foreground/55 underline-offset-4 hover:text-foreground hover:underline"
         >
           OpenAPI reference
         </a>

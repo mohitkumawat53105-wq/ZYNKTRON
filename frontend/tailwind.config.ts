@@ -44,9 +44,9 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        lime: {
-          DEFAULT: '#d7ff3e',
-          soft: 'rgba(215, 255, 62, 0.12)',
+        brand: {
+          DEFAULT: '#ea580c',
+          soft: 'rgba(234, 88, 12, 0.12)',
         },
       },
       borderRadius: {
@@ -63,8 +63,9 @@ export default {
         tightest: '-0.045em',
       },
       boxShadow: {
-        panel: '0 24px 80px -32px rgba(0, 0, 0, 0.9)',
-        glow: '0 0 0 1px rgba(215, 255, 62, 0.18), 0 0 40px -16px rgba(215, 255, 62, 0.35)',
+        panel: '0 24px 80px -32px rgba(0, 0, 0, 0.25)',
+        card: '0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -16px rgba(0, 0, 0, 0.12)',
+        glow: '0 0 0 1px rgba(234, 88, 12, 0.14), 0 8px 32px -16px rgba(234, 88, 12, 0.4)',
       },
       keyframes: {
         'fade-up': {

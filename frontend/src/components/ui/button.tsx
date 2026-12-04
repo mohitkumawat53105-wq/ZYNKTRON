@@ -9,14 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-white text-black hover:bg-white/90 active:scale-[0.98]',
-        accent: 'bg-lime text-black hover:bg-lime/90 active:scale-[0.98] shadow-[0_0_28px_-10px_rgba(215,255,62,0.65)]',
+        default: 'bg-foreground text-background hover:bg-foreground/90 active:scale-[0.98]',
+        accent:
+          'bg-brand text-white hover:bg-brand/90 active:scale-[0.98] shadow-[0_8px_24px_-12px_rgba(234,88,12,0.55)]',
         outline:
-          'border border-white/10 bg-white/[0.02] text-white/85 hover:border-white/20 hover:bg-white/[0.055] hover:text-white',
-        secondary: 'bg-white/[0.07] text-white/90 hover:bg-white/[0.11] hover:text-white',
-        ghost: 'text-white/60 hover:bg-white/[0.06] hover:text-white',
-        destructive: 'bg-red-500/15 text-red-300 hover:bg-red-500/25',
-        link: 'rounded-md text-white/70 underline-offset-4 hover:text-white hover:underline',
+          'border border-foreground/10 bg-white text-foreground/85 hover:border-foreground/20 hover:bg-foreground/[0.055] hover:text-foreground',
+        secondary: 'bg-foreground/[0.07] text-foreground/90 hover:bg-foreground/[0.11] hover:text-foreground',
+        ghost: 'text-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground',
+        destructive: 'bg-red-500/15 text-red-600 hover:bg-red-500/25',
+        link: 'rounded-md text-foreground/70 underline-offset-4 hover:text-foreground hover:underline',
       },
       size: {
         default: 'h-9 px-4',

@@ -8,9 +8,9 @@ export function NotFoundPage() {
     <div className="flex min-h-[60vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardContent className="p-8 text-center">
-          <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-lime/70">404</div>
-          <h1 className="mt-3 text-xl font-medium tracking-tight text-white">This route does not exist</h1>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-white/40">
+          <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-brand/70">404</div>
+          <h1 className="mt-3 text-xl font-medium tracking-tight text-foreground">This route does not exist</h1>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-foreground/55">
             The page you requested is not part of the RouteLLM dashboard.
           </p>
           <Button asChild className="mt-6">

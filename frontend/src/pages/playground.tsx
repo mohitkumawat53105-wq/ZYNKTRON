@@ -77,7 +77,7 @@ function SliderRow({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Label>{label}</Label>
-        <span className="rounded-md bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-white/60">{display}</span>
+        <span className="rounded-md bg-foreground/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-foreground/60">{display}</span>
       </div>
       <Slider
         value={[value]}
@@ -93,56 +93,56 @@ function SliderRow({
 function RoutingTrace({ result }: { result: RouteResponse }) {
   const confidence = result.classification_confidence
   return (
-    <div className="rounded-xl border border-white/[0.07] bg-white/[0.015]">
-      <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-2.5">
-        <Info className="size-3.5 text-white/30" />
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-white/35">Routing trace</span>
+    <div className="rounded-xl border border-foreground/[0.07] bg-white">
+      <div className="flex items-center gap-2 border-b border-foreground/[0.06] px-4 py-2.5">
+        <Info className="size-3.5 text-foreground/45" />
+        <span className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-foreground/50">Routing trace</span>
       </div>
-      <div className="grid gap-px bg-white/[0.05] sm:grid-cols-3">
-        <div className="bg-[#0a0b0c] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Classification</div>
+      <div className="grid gap-px bg-foreground/[0.05] sm:grid-cols-3">
+        <div className="bg-foreground/[0.04] px-4 py-3">
+          <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Classification</div>
           <div className="mt-1.5 flex items-center gap-2">
-            <span className="text-[12px] font-medium text-white/80">{titleCase(result.category)}</span>
+            <span className="text-[12px] font-medium text-foreground/80">{titleCase(result.category)}</span>
             {confidence !== null && (
-              <span className="font-mono text-[10px] text-white/35">{formatRatio(confidence)}</span>
+              <span className="font-mono text-[10px] text-foreground/50">{formatRatio(confidence)}</span>
             )}
           </div>
-          <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/35">{result.classification_rationale}</p>
+          <p className="mt-1.5 text-[10.5px] leading-relaxed text-foreground/50">{result.classification_rationale}</p>
         </div>
-        <div className="bg-[#0a0b0c] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Routing</div>
-          <div className="mt-1.5 font-mono text-[11px] text-white/75">
+        <div className="bg-foreground/[0.04] px-4 py-3">
+          <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Routing</div>
+          <div className="mt-1.5 font-mono text-[11px] text-foreground/75">
             {result.selected_provider}:{result.selected_model}
           </div>
-          <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/35">{result.routing_reason}</p>
+          <p className="mt-1.5 text-[10.5px] leading-relaxed text-foreground/50">{result.routing_reason}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Badge variant="muted">{titleCase(result.routing_mode)}</Badge>
             {result.fallback_used && <Badge variant="warning">fallback used</Badge>}
           </div>
         </div>
-        <div className="bg-[#0a0b0c] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/25">Execution</div>
+        <div className="bg-foreground/[0.04] px-4 py-3">
+          <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Execution</div>
           <dl className="mt-1.5 space-y-1 text-[10.5px]">
             <div className="flex justify-between gap-3">
-              <dt className="text-white/30">Final</dt>
-              <dd className="truncate font-mono text-white/65">{result.final_model}</dd>
+              <dt className="text-foreground/45">Final</dt>
+              <dd className="truncate font-mono text-foreground/65">{result.final_model}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-white/30">Latency</dt>
-              <dd className="font-mono text-white/65">{formatMs(result.latency_ms)}</dd>
+              <dt className="text-foreground/45">Latency</dt>
+              <dd className="font-mono text-foreground/65">{formatMs(result.latency_ms)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-white/30">Tokens</dt>
-              <dd className="font-mono text-white/65">
+              <dt className="text-foreground/45">Tokens</dt>
+              <dd className="font-mono text-foreground/65">
                 {result.input_tokens ?? '—'} in · {result.output_tokens ?? '—'} out
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-white/30">Request</dt>
-              <dd className="truncate font-mono text-white/40">{result.request_id.slice(0, 8)}</dd>
+              <dt className="text-foreground/45">Request</dt>
+              <dd className="truncate font-mono text-foreground/55">{result.request_id.slice(0, 8)}</dd>
             </div>
           </dl>
-          <p className="mt-2 text-[10px] leading-relaxed text-white/25">
+          <p className="mt-2 text-[10px] leading-relaxed text-foreground/45">
             Classifier {result.classifier_version} · temp {result.temperature} · top-p {result.top_p}
           </p>
         </div>
@@ -276,11 +276,11 @@ export function PlaygroundPage() {
         <aside className="space-y-3 lg:sticky lg:top-[76px] lg:self-start">
           <Card className="p-4">
             <div className="mb-4 flex items-center justify-between">
-              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/35">Configuration</span>
+              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-foreground/50">Configuration</span>
               <button
                 type="button"
                 onClick={reset}
-                className="rounded-full p-1 text-white/30 transition-colors hover:bg-white/[0.06] hover:text-white/70"
+                className="rounded-full p-1 text-foreground/45 transition-colors hover:bg-foreground/[0.06] hover:text-foreground/70"
                 aria-label="Reset configuration"
               >
                 <RotateCcw className="size-3.5" />
@@ -300,7 +300,7 @@ export function PlaygroundPage() {
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
-                <p className="text-[10px] leading-relaxed text-white/25">
+                <p className="text-[10px] leading-relaxed text-foreground/45">
                   {mode === 'auto'
                     ? 'The classifier and routing policy choose the target.'
                     : 'Your target overrides the routing policy.'}
@@ -325,11 +325,11 @@ export function PlaygroundPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                <div className="flex items-center gap-2 text-[10px] text-white/30">
+                <div className="flex items-center gap-2 text-[10px] text-foreground/45">
                   <span
                     className={cn(
                       'size-1.5 rounded-full',
-                      activeModel?.available ? 'bg-emerald-400' : 'bg-amber-400',
+                      activeModel?.available ? 'bg-emerald-500' : 'bg-amber-500',
                     )}
                   />
                   {activeModel
@@ -340,7 +340,7 @@ export function PlaygroundPage() {
                 </div>
               </div>
 
-              <div className="h-px bg-white/[0.06]" />
+              <div className="h-px bg-foreground/[0.06]" />
 
               <SliderRow
                 label="Temperature"
@@ -370,7 +370,7 @@ export function PlaygroundPage() {
                 onChange={setTopP}
               />
 
-              <div className="h-px bg-white/[0.06]" />
+              <div className="h-px bg-foreground/[0.06]" />
 
               <div className="space-y-1.5">
                 <Label htmlFor="system-prompt">System prompt</Label>
@@ -384,25 +384,25 @@ export function PlaygroundPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-foreground/[0.06] bg-white px-3 py-2.5">
                 <div>
-                  <div className="text-[11.5px] text-white/65">Allow fallback</div>
-                  <div className="mt-0.5 text-[10px] text-white/25">One bounded retry on eligible failures.</div>
+                  <div className="text-[11.5px] text-foreground/65">Allow fallback</div>
+                  <div className="mt-0.5 text-[10px] text-foreground/45">One bounded retry on eligible failures.</div>
                 </div>
                 <Switch checked={allowFallback} onCheckedChange={setAllowFallback} aria-label="Allow fallback" />
               </div>
             </div>
           </Card>
 
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] p-3.5 text-[10px] leading-relaxed text-white/30">
-            <div className="flex items-center gap-1.5 text-white/45">
+          <div className="rounded-2xl border border-foreground/[0.06] bg-white p-3.5 text-[10px] leading-relaxed text-foreground/45">
+            <div className="flex items-center gap-1.5 text-foreground/55">
               <Info className="size-3" />
               Runtime notes
             </div>
             <ul className="mt-2 space-y-1.5">
               <li>
                 Context window is capped at{' '}
-                <span className="font-mono text-white/45">{formatNumber(system?.ollama_num_ctx ?? 4096)}</span>{' '}
+                <span className="font-mono text-foreground/55">{formatNumber(system?.ollama_num_ctx ?? 4096)}</span>{' '}
                 tokens for the local model.
               </li>
               <li>
@@ -415,17 +415,17 @@ export function PlaygroundPage() {
         </aside>
 
         {/* ── Playground surface ────────────────────────── */}
-        <section className="relative flex min-h-[calc(100vh-150px)] flex-col overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#0a0b0c]/60">
+        <section className="relative flex min-h-[calc(100vh-150px)] flex-col overflow-hidden rounded-[24px] border border-foreground/[0.07] bg-white">
           <div className="dot-grid dot-grid-mask pointer-events-none absolute inset-0 opacity-25" />
 
-          <div className="relative flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5">
-            <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.02] p-0.5">
-              <span className="rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-medium text-white">Text</span>
-              <span className="cursor-not-allowed px-3 py-1 text-[11px] text-white/25" title="Only text generation is implemented">
+          <div className="relative flex items-center justify-between border-b border-foreground/[0.06] px-4 py-2.5">
+            <div className="flex items-center gap-1 rounded-full border border-foreground/[0.07] bg-white p-0.5">
+              <span className="rounded-full bg-foreground/[0.08] px-3 py-1 text-[11px] font-medium text-foreground">Text</span>
+              <span className="cursor-not-allowed px-3 py-1 text-[11px] text-foreground/45" title="Only text generation is implemented">
                 Image
               </span>
             </div>
-            <div className="flex items-center gap-3 text-[10px] text-white/30">
+            <div className="flex items-center gap-3 text-[10px] text-foreground/45">
               <span className="inline-flex items-center gap-1.5">
                 <StatusDot ok={availableCount > 0} />
                 {modelsQuery.isLoading
@@ -434,9 +434,9 @@ export function PlaygroundPage() {
                     ? 'registry unreachable'
                     : `${availableCount} of ${models.length} targets ready`}
               </span>
-              <span className="h-3 w-px bg-white/10" />
+              <span className="h-3 w-px bg-foreground/10" />
               <span className="inline-flex items-center gap-1.5 font-mono">
-                <Sparkles className="size-3 text-lime/50" />
+                <Sparkles className="size-3 text-brand/50" />
                 {mode === 'auto' ? 'auto-route' : `${provider}:${modelName}`}
               </span>
             </div>
@@ -446,30 +446,30 @@ export function PlaygroundPage() {
             <div className="mx-auto w-full max-w-3xl">
               {mutation.isPending && (
                 <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
-                  <div className="relative flex size-14 items-center justify-center rounded-2xl border border-lime/20 bg-lime/[0.06]">
-                    <Loader2 className="size-5 animate-spin text-lime" />
-                    <div className="absolute inset-0 -z-10 rounded-2xl bg-lime/20 blur-2xl" />
+                  <div className="relative flex size-14 items-center justify-center rounded-2xl border border-brand/20 bg-brand/[0.06]">
+                    <Loader2 className="size-5 animate-spin text-brand" />
+                    <div className="absolute inset-0 -z-10 rounded-2xl bg-brand/20 blur-2xl" />
                   </div>
-                  <h2 className="mt-5 text-[16px] font-medium text-white/85">Routing your prompt</h2>
-                  <p className="mt-1.5 max-w-xs text-[11.5px] leading-relaxed text-white/35">
+                  <h2 className="mt-5 text-[16px] font-medium text-foreground/85">Routing your prompt</h2>
+                  <p className="mt-1.5 max-w-xs text-[11.5px] leading-relaxed text-foreground/50">
                     Classifying the task, selecting a target, and generating a response. Local inference
                     may take several seconds.
                   </p>
-                  <div className="mt-6 flex items-center gap-2 text-[10px] text-white/25">
-                    <span className="size-1.5 animate-pulse rounded-full bg-lime/70" />
-                    <span className="size-1.5 animate-pulse rounded-full bg-lime/45 [animation-delay:200ms]" />
-                    <span className="size-1.5 animate-pulse rounded-full bg-lime/25 [animation-delay:400ms]" />
+                  <div className="mt-6 flex items-center gap-2 text-[10px] text-foreground/45">
+                    <span className="size-1.5 animate-pulse rounded-full bg-brand/70" />
+                    <span className="size-1.5 animate-pulse rounded-full bg-brand/45 [animation-delay:200ms]" />
+                    <span className="size-1.5 animate-pulse rounded-full bg-brand/25 [animation-delay:400ms]" />
                   </div>
                 </div>
               )}
 
               {!mutation.isPending && mutation.isError && (
                 <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
-                  <div className="flex size-12 items-center justify-center rounded-2xl border border-red-400/20 bg-red-400/[0.06]">
-                    <AlertCircle className="size-5 text-red-300/80" />
+                  <div className="flex size-12 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/[0.06]">
+                    <AlertCircle className="size-5 text-red-600/80" />
                   </div>
-                  <h2 className="mt-4 text-[15px] font-medium text-white/85">The request did not complete</h2>
-                  <p className="mt-1.5 max-w-md text-[12px] leading-relaxed text-white/40">
+                  <h2 className="mt-4 text-[15px] font-medium text-foreground/85">The request did not complete</h2>
+                  <p className="mt-1.5 max-w-md text-[12px] leading-relaxed text-foreground/55">
                     {mutation.error instanceof Error ? mutation.error.message : 'Unknown transport error.'}
                   </p>
                   <Button variant="outline" size="sm" className="mt-5" onClick={submit}>
@@ -480,11 +480,11 @@ export function PlaygroundPage() {
 
               {!mutation.isPending && !mutation.isError && !result && (
                 <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
-                  <div className="relative mb-5 flex size-14 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.03]">
+                  <div className="relative mb-5 flex size-14 items-center justify-center rounded-2xl border border-foreground/[0.08] bg-white">
                     <LogoMark className="size-8" />
                   </div>
-                  <h2 className="text-[30px] font-medium tracking-[-0.04em] text-white sm:text-[36px]">Playground</h2>
-                  <p className="mt-2 max-w-sm text-[12.5px] leading-relaxed text-white/40">
+                  <h2 className="text-[30px] font-medium tracking-[-0.04em] text-foreground sm:text-[36px]">Playground</h2>
+                  <p className="mt-2 max-w-sm text-[12.5px] leading-relaxed text-foreground/55">
                     Send a prompt to watch RouteLLM classify it, pick a model, and generate a response.
                   </p>
 
@@ -494,22 +494,22 @@ export function PlaygroundPage() {
                         key={preset.title}
                         type="button"
                         onClick={() => setPrompt(preset.prompt)}
-                        className="group rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 text-left transition-all hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.04]"
+                        className="group rounded-2xl border border-foreground/[0.07] bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-foreground/[0.14] hover:bg-foreground/[0.04]"
                       >
-                        <div className="flex size-8 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03] transition-colors group-hover:border-lime/25 group-hover:bg-lime/[0.06]">
-                          <preset.icon className="size-4 text-white/45 transition-colors group-hover:text-lime/80" />
+                        <div className="flex size-8 items-center justify-center rounded-lg border border-foreground/[0.07] bg-white transition-colors group-hover:border-brand/25 group-hover:bg-brand/[0.06]">
+                          <preset.icon className="size-4 text-foreground/55 transition-colors group-hover:text-brand/80" />
                         </div>
-                        <div className="mt-3 text-[12px] font-medium text-white/75">{preset.title}</div>
-                        <div className="mt-1 text-[10.5px] leading-relaxed text-white/30">{preset.description}</div>
+                        <div className="mt-3 text-[12px] font-medium text-foreground/75">{preset.title}</div>
+                        <div className="mt-1 text-[10.5px] leading-relaxed text-foreground/45">{preset.description}</div>
                       </button>
                     ))}
                   </div>
 
-                  <div className="mt-8 flex items-center gap-2 text-[10px] text-white/20">
+                  <div className="mt-8 flex items-center gap-2 text-[10px] text-foreground/40">
                     <span>Auto-routed by default</span>
-                    <span className="size-0.5 rounded-full bg-white/20" />
+                    <span className="size-0.5 rounded-full bg-foreground/20" />
                     <span>Stateless requests</span>
-                    <span className="size-0.5 rounded-full bg-white/20" />
+                    <span className="size-0.5 rounded-full bg-foreground/20" />
                     <span>No fabricated metrics</span>
                   </div>
                 </div>
@@ -519,22 +519,22 @@ export function PlaygroundPage() {
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex size-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03]">
+                      <div className="flex size-8 items-center justify-center rounded-full border border-foreground/[0.08] bg-white">
                         <LogoMark className="size-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[12.5px] font-medium text-white/85">RouteLLM</span>
+                          <span className="text-[12.5px] font-medium text-foreground/85">RouteLLM</span>
                           <Badge variant={result.status === 'success' ? 'success' : 'destructive'}>
                             {result.status}
                           </Badge>
                           {result.fallback_used && <Badge variant="warning">fallback</Badge>}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-2 text-[10px] text-white/30">
+                        <div className="mt-0.5 flex items-center gap-2 text-[10px] text-foreground/45">
                           <span className="font-mono">{result.final_provider}:{result.final_model}</span>
-                          <span className="size-0.5 rounded-full bg-white/20" />
+                          <span className="size-0.5 rounded-full bg-foreground/20" />
                           <span>{formatMs(result.latency_ms)}</span>
-                          <span className="size-0.5 rounded-full bg-white/20" />
+                          <span className="size-0.5 rounded-full bg-foreground/20" />
                           <span>{titleCase(result.category)}</span>
                         </div>
                       </div>
@@ -558,15 +558,15 @@ export function PlaygroundPage() {
                   </div>
 
                   {result.status === 'failure' && (
-                    <div className="rounded-xl border border-red-400/15 bg-red-400/[0.04] p-4">
-                      <div className="flex items-center gap-2 text-[12px] font-medium text-red-300/90">
+                    <div className="rounded-xl border border-red-500/15 bg-red-500/[0.04] p-4">
+                      <div className="flex items-center gap-2 text-[12px] font-medium text-red-600/90">
                         <AlertCircle className="size-4" />
                         {result.error_type ?? 'Provider error'}
                       </div>
-                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-white/45">
+                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-foreground/55">
                         {result.error_message ?? result.response_text}
                       </p>
-                      <p className="mt-2 text-[10px] leading-relaxed text-white/25">
+                      <p className="mt-2 text-[10px] leading-relaxed text-foreground/45">
                         Provider failures are intentionally surfaced instead of being masked as success. Check
                         the Models page for live target availability.
                       </p>
@@ -574,7 +574,7 @@ export function PlaygroundPage() {
                   )}
 
                   {result.status === 'success' && (
-                    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.015] p-4 sm:p-5">
+                    <div className="rounded-2xl border border-foreground/[0.07] bg-white p-4 sm:p-5">
                       <div className="markdown">
                         <Markdown remarkPlugins={[remarkGfm]}>{result.response_text}</Markdown>
                       </div>
@@ -583,13 +583,13 @@ export function PlaygroundPage() {
 
                   <RoutingTrace result={result} />
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.015] px-3.5 py-2.5">
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-white/30">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-foreground/[0.06] bg-white px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-foreground/45">
                       <Badge variant="muted">{titleCase(result.routing_mode)}</Badge>
                       <span>{result.input_tokens ?? '—'} input tokens</span>
-                      <span className="size-0.5 rounded-full bg-white/15" />
+                      <span className="size-0.5 rounded-full bg-foreground/15" />
                       <span>{result.output_tokens ?? '—'} output tokens</span>
-                      <span className="size-0.5 rounded-full bg-white/15" />
+                      <span className="size-0.5 rounded-full bg-foreground/15" />
                       <span className="font-mono">{result.request_id.slice(0, 8)}</span>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => setResult(null)}>
@@ -597,7 +597,7 @@ export function PlaygroundPage() {
                     </Button>
                   </div>
 
-                  <p className="text-center text-[9.5px] leading-relaxed text-white/20">
+                  <p className="text-center text-[9.5px] leading-relaxed text-foreground/40">
                     This is a single, stateless request. Previous prompts are not sent as conversation context.
                   </p>
                 </div>
@@ -606,9 +606,9 @@ export function PlaygroundPage() {
           </div>
 
           {/* Composer */}
-          <div className="relative border-t border-white/[0.06] bg-[#08090a]/80 p-3 backdrop-blur sm:p-4">
+          <div className="relative border-t border-foreground/[0.06] bg-background/80 p-3 backdrop-blur sm:p-4">
             <div className="mx-auto w-full max-w-3xl">
-              <div className="rounded-2xl border border-white/[0.09] bg-white/[0.03] p-2 transition-colors focus-within:border-white/[0.18]">
+              <div className="rounded-2xl border border-foreground/[0.09] bg-white p-2 transition-colors focus-within:border-foreground/[0.18]">
                 <Textarea
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value.slice(0, maxPromptLength))}
@@ -623,7 +623,7 @@ export function PlaygroundPage() {
                   disabled={mutation.isPending}
                 />
                 <div className="flex items-center justify-between gap-2 px-1 pt-1">
-                  <div className="flex items-center gap-2 text-[9.5px] text-white/25">
+                  <div className="flex items-center gap-2 text-[9.5px] text-foreground/45">
                     <span className="font-mono">
                       {prompt.length}/{maxPromptLength}
                     </span>
@@ -648,7 +648,7 @@ export function PlaygroundPage() {
                   </Button>
                 </div>
               </div>
-              <div className="mt-2 flex items-center justify-between gap-2 px-1 text-[9.5px] text-white/20">
+              <div className="mt-2 flex items-center justify-between gap-2 px-1 text-[9.5px] text-foreground/40">
                 <span className="flex items-center gap-1.5">
                   <StatusDot ok={availableCount > 0} />
                   {mode === 'auto' ? 'Automatic routing' : 'Manual override'} · fallback{' '}
@@ -661,7 +661,7 @@ export function PlaygroundPage() {
         </section>
       </div>
 
-      <div className="flex items-center justify-center gap-2 pb-1 text-[9.5px] text-white/15">
+      <div className="flex items-center justify-center gap-2 pb-1 text-[9.5px] text-foreground/40">
         <Check className="size-3" />
         Responses are generated by configured providers. RouteLLM does not fabricate model output.
       </div>

@@ -4,25 +4,25 @@
 
 @layer base {
   :root {
-    --background: 210 7% 3%;
-    --foreground: 0 0% 96%;
-    --card: 210 6% 5%;
-    --card-foreground: 0 0% 96%;
-    --popover: 210 6% 6%;
-    --popover-foreground: 0 0% 96%;
-    --primary: 72 100% 62%;
-    --primary-foreground: 0 0% 4%;
-    --secondary: 210 5% 10%;
-    --secondary-foreground: 0 0% 92%;
-    --muted: 210 5% 10%;
-    --muted-foreground: 220 6% 56%;
-    --accent: 210 5% 12%;
-    --accent-foreground: 0 0% 96%;
-    --destructive: 0 72% 56%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 220 6% 13%;
-    --input: 220 6% 15%;
-    --ring: 72 100% 62%;
+    --background: 40 21% 95%;
+    --foreground: 240 3% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 3% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 3% 12%;
+    --primary: 21 90% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 20% 93%;
+    --secondary-foreground: 240 3% 12%;
+    --muted: 40 20% 93%;
+    --muted-foreground: 240 4% 45%;
+    --accent: 40 20% 91%;
+    --accent-foreground: 240 3% 12%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 12% 88%;
+    --input: 40 10% 85%;
+    --ring: 21 90% 47%;
     --radius: 1rem;
   }
 
@@ -31,7 +31,7 @@
   }
 
   html {
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -44,12 +44,12 @@
   }
 
   ::selection {
-    background: rgba(215, 255, 62, 0.24);
-    color: #fff;
+    background: rgba(234, 88, 12, 0.22);
+    color: var(--foreground);
   }
 
   *:focus-visible {
-    outline: 2px solid rgba(215, 255, 62, 0.55);
+    outline: 2px solid rgba(234, 88, 12, 0.55);
     outline-offset: 2px;
   }
 
@@ -61,13 +61,13 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.18);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(0, 0, 0, 0.3);
     background-clip: content-box;
     border: 3px solid transparent;
   }
@@ -82,7 +82,7 @@
 @layer components {
   /* Subtle dotted grid used behind the hero sections. */
   .dot-grid {
-    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+    background-image: radial-gradient(circle, rgba(29, 29, 31, 0.09) 1px, transparent 1px);
     background-size: 22px 22px;
     background-position: center center;
   }
@@ -93,11 +93,11 @@
   }
 
   .surface {
-    @apply rounded-2xl border border-white/[0.07] bg-white/[0.023];
+    @apply rounded-2xl border border-foreground/[0.07] bg-white;
   }
 
   .hairline {
-    @apply border-white/[0.07];
+    @apply border-foreground/[0.07];
   }
 
   .text-balance {
@@ -105,7 +105,7 @@
   }
 
   .glow-text {
-    text-shadow: 0 0 48px rgba(215, 255, 62, 0.22);
+    text-shadow: 0 1px 16px rgba(234, 88, 12, 0.16);
   }
 
   .no-scrollbar {
@@ -125,12 +125,12 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
     animation: shimmer 1.6s infinite;
   }
 
   .markdown {
-    @apply text-[13.5px] leading-relaxed text-white/80;
+    @apply text-[13.5px] leading-relaxed text-foreground/85;
   }
   .markdown p {
     @apply mb-3 last:mb-0;
@@ -138,7 +138,7 @@
   .markdown h1,
   .markdown h2,
   .markdown h3 {
-    @apply mb-2 mt-4 font-semibold text-white first:mt-0;
+    @apply mb-2 mt-4 font-semibold text-foreground first:mt-0;
   }
   .markdown h1 {
     @apply text-lg;
@@ -160,29 +160,29 @@
     @apply list-decimal;
   }
   .markdown code {
-    @apply rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[12px] text-lime;
+    @apply rounded bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[12px] text-primary;
   }
   .markdown pre {
-    @apply mb-3 overflow-x-auto rounded-xl border border-white/10 bg-black/50 p-4;
+    @apply mb-3 overflow-x-auto rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4;
   }
   .markdown pre code {
-    @apply bg-transparent p-0 text-[12px] text-white/80;
+    @apply bg-transparent p-0 text-[12px] text-foreground/85;
   }
   .markdown blockquote {
-    @apply mb-3 border-l-2 border-lime/40 pl-3 text-white/60;
+    @apply mb-3 border-l-2 border-primary/40 pl-3 text-foreground/65;
   }
   .markdown a {
-    @apply text-lime underline underline-offset-2;
+    @apply text-primary underline underline-offset-2;
   }
   .markdown strong {
-    @apply font-semibold text-white;
+    @apply font-semibold text-foreground;
   }
   .markdown table {
     @apply mb-3 w-full border-collapse text-left text-[12px];
   }
   .markdown th,
   .markdown td {
-    @apply border border-white/10 px-2 py-1.5;
+    @apply border border-foreground/10 px-2 py-1.5;
   }
 }
 

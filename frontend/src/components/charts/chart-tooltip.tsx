@@ -28,12 +28,12 @@ export function ChartTooltip({
   return (
     <div
       className={cn(
-        'min-w-[130px] rounded-xl border border-white/10 bg-[#111214]/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur',
+        'min-w-[130px] rounded-xl border border-border bg-white/95 px-3 py-2 shadow-xl shadow-black/10 backdrop-blur',
         className,
       )}
     >
       {label !== undefined && (
-        <div className="mb-1.5 text-[10px] uppercase tracking-wider text-white/35">
+        <div className="mb-1.5 text-[10px] uppercase tracking-wider text-foreground/55">
           {labelFormatter ? labelFormatter(label) : label}
         </div>
       )}
@@ -43,11 +43,11 @@ export function ChartTooltip({
           const raw = entry.value ?? 0
           return (
             <div key={`${name}-${index}`} className="flex items-center justify-between gap-4 text-[11.5px]">
-              <span className="flex items-center gap-1.5 text-white/50">
-                <span className="size-1.5 rounded-full" style={{ background: entry.color ?? '#d7ff3e' }} />
+              <span className="flex items-center gap-1.5 text-foreground/50">
+                <span className="size-1.5 rounded-full" style={{ background: entry.color ?? '#ea580c' }} />
                 {name}
               </span>
-              <span className="font-mono text-white/85">
+              <span className="font-mono text-foreground/85">
                 {formatter ? formatter(raw, name) : String(raw)}
               </span>
             </div>
@@ -58,6 +58,6 @@ export function ChartTooltip({
   )
 }
 
-export const CHART_GRID_STROKE = 'rgba(255,255,255,0.05)'
-export const CHART_AXIS_TICK = { fontSize: 10, fill: 'rgba(255,255,255,0.3)' }
-export const CHART_COLORS = ['#d7ff3e', '#8b9dff', '#5eead4', '#fbbf24', '#f472b6', '#a78bfa']
+export const CHART_GRID_STROKE = 'rgba(0,0,0,0.06)'
+export const CHART_AXIS_TICK = { fontSize: 10, fill: 'rgba(0,0,0,0.35)' }
+export const CHART_COLORS = ['#ea580c', '#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#8b5cf6']

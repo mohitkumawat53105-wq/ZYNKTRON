@@ -57,24 +57,24 @@ function ConfusionMatrix({ title, report }: { title: string; report: Classificat
   const matrix = report.confusion_matrix
   const max = Math.max(1, ...matrix.flat())
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-4">
+    <div className="rounded-xl border border-foreground/[0.06] bg-white p-4">
       <div className="flex items-center justify-between">
-        <span className="text-[11.5px] font-medium text-white/65">{title}</span>
-        <span className="font-mono text-[9.5px] text-white/25">actual ↓ / predicted →</span>
+        <span className="text-[11.5px] font-medium text-foreground/65">{title}</span>
+        <span className="font-mono text-[9.5px] text-foreground/45">actual ↓ / predicted →</span>
       </div>
       <div className="mt-3 overflow-x-auto">
         <div className="inline-block min-w-full">
           <div className="grid" style={{ gridTemplateColumns: `44px repeat(${classes.length}, minmax(32px, 1fr))` }}>
             <div />
             {classes.map((label) => (
-              <div key={`head-${label}`} className="px-1 pb-1 text-center text-[8.5px] text-white/25" title={label}>
+              <div key={`head-${label}`} className="px-1 pb-1 text-center text-[8.5px] text-foreground/45" title={label}>
                 {label.slice(0, 3)}
               </div>
             ))}
             {matrix.map((row, rowIndex) => (
               <div key={`row-${classes[rowIndex]}`} className="contents">
                 <div
-                  className="flex items-center pr-1.5 text-right text-[8.5px] text-white/25"
+                  className="flex items-center pr-1.5 text-right text-[8.5px] text-foreground/45"
                   title={classes[rowIndex]}
                 >
                   <span className="ml-auto">{classes[rowIndex].slice(0, 3)}</span>
@@ -83,10 +83,10 @@ function ConfusionMatrix({ title, report }: { title: string; report: Classificat
                   <div
                     key={`${rowIndex}-${columnIndex}`}
                     className={cn(
-                      'm-[1px] flex aspect-square items-center justify-center rounded-[4px] border border-white/[0.03] font-mono text-[9.5px]',
-                      rowIndex === columnIndex ? 'text-lime' : 'text-white/50',
+                      'm-[1px] flex aspect-square items-center justify-center rounded-[4px] border border-foreground/[0.03] font-mono text-[9.5px]',
+                      rowIndex === columnIndex ? 'text-brand' : 'text-foreground/50',
                     )}
-                    style={{ background: `rgba(215,255,62,${(value / max) * 0.22})` }}
+                    style={{ background: `rgba(234,88,12,${(value / max) * 0.22})` }}
                     title={`${classes[rowIndex]} → ${classes[columnIndex]}: ${value}`}
                   >
                     {value}
@@ -127,30 +127,30 @@ export function ExperimentsPage() {
 
       {data && (
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5">
-            <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-white/30">
+          <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+            <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
               <FileJson className="size-3" /> Dataset
             </div>
-            <div className="mt-1.5 text-[16px] font-medium text-white">
+            <div className="mt-1.5 text-[16px] font-medium text-foreground">
               {data.dataset_size !== null ? `${formatNumber(data.dataset_size)} prompts` : 'Unavailable'}
             </div>
-            <div className="mt-1 font-mono text-[9.5px] text-white/25">data/evaluation/dataset.json</div>
+            <div className="mt-1 font-mono text-[9.5px] text-foreground/45">data/evaluation/dataset.json</div>
           </div>
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5">
-            <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-white/30">
+          <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+            <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
               <FlaskConical className="size-3" /> Classification report
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-[16px] font-medium text-white">
+            <div className="mt-1.5 flex items-center gap-2 text-[16px] font-medium text-foreground">
               {data.classification.available ? 'Loaded' : 'Unavailable'}
-              {data.classification.available && <BadgeCheck className="size-3.5 text-emerald-400/70" />}
+              {data.classification.available && <BadgeCheck className="size-3.5 text-emerald-500/70" />}
             </div>
-            <div className="mt-1 truncate font-mono text-[9.5px] text-white/25">{data.classification.relative_path}</div>
+            <div className="mt-1 truncate font-mono text-[9.5px] text-foreground/45">{data.classification.relative_path}</div>
           </div>
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5">
-            <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-white/30">
+          <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+            <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
               <FlaskConical className="size-3" /> Routing report
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-[16px] font-medium text-white">
+            <div className="mt-1.5 flex items-center gap-2 text-[16px] font-medium text-foreground">
               {data.routing.available ? 'Loaded' : 'Unavailable'}
               {data.routing.available && (
                 <Badge variant="warning" className="ml-0.5">
@@ -158,7 +158,7 @@ export function ExperimentsPage() {
                 </Badge>
               )}
             </div>
-            <div className="mt-1 truncate font-mono text-[9.5px] text-white/25">{data.routing.relative_path}</div>
+            <div className="mt-1 truncate font-mono text-[9.5px] text-foreground/45">{data.routing.relative_path}</div>
           </div>
         </div>
       )}
@@ -175,7 +175,7 @@ export function ExperimentsPage() {
       {classification && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-[15px] font-medium tracking-tight text-white">Classification benchmark</h2>
+            <h2 className="text-[15px] font-medium tracking-tight text-foreground">Classification benchmark</h2>
             <Badge variant="muted">Experiment 1</Badge>
           </div>
 
@@ -193,7 +193,7 @@ export function ExperimentsPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[460px] text-left">
                     <thead>
-                      <tr className="border-b border-white/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-white/25">
+                      <tr className="border-b border-foreground/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                         <th className="px-5 py-2 font-medium">Metric</th>
                         <th className="px-4 py-2 text-right font-medium">Rule-based</th>
                         <th className="px-5 py-2 text-right font-medium">ML classifier</th>
@@ -205,12 +205,12 @@ export function ExperimentsPage() {
                         const ml = classification.ml_classifier[row.key]
                         const ruleWins = rule >= ml
                         return (
-                          <tr key={row.key} className="border-b border-white/[0.04] last:border-0">
-                            <td className="px-5 py-2.5 text-[11.5px] text-white/50">{row.label}</td>
+                          <tr key={row.key} className="border-b border-foreground/[0.04] last:border-0">
+                            <td className="px-5 py-2.5 text-[11.5px] text-foreground/50">{row.label}</td>
                             <td
                               className={cn(
                                 'px-4 py-2.5 text-right font-mono text-[12px]',
-                                ruleWins ? 'text-lime' : 'text-white/45',
+                                ruleWins ? 'text-brand' : 'text-foreground/55',
                               )}
                             >
                               {formatRatio(rule, 2)}
@@ -218,7 +218,7 @@ export function ExperimentsPage() {
                             <td
                               className={cn(
                                 'px-5 py-2.5 text-right font-mono text-[12px]',
-                                !ruleWins ? 'text-lime' : 'text-white/45',
+                                !ruleWins ? 'text-brand' : 'text-foreground/55',
                               )}
                             >
                               {formatRatio(ml, 2)}
@@ -229,7 +229,7 @@ export function ExperimentsPage() {
                     </tbody>
                   </table>
                 </div>
-                <p className="px-5 pt-3 text-[10px] leading-relaxed text-white/25">
+                <p className="px-5 pt-3 text-[10px] leading-relaxed text-foreground/45">
                   Values come from the stored report and are rounded for display. The rule-based classifier
                   scores the higher macro F1 on this held-out split.
                 </p>
@@ -243,22 +243,22 @@ export function ExperimentsPage() {
               </CardHeader>
               <CardContent className="space-y-2.5 text-[11px]">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-white/30">Generated</span>
-                  <span className="text-right text-white/55">
+                  <span className="text-foreground/45">Generated</span>
+                  <span className="text-right text-foreground/55">
                     {data?.classification.generated_at ? formatDateTime(data.classification.generated_at) : '—'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-white/30">Classes</span>
-                  <span className="text-right text-white/55">{classification.classes.join(', ')}</span>
+                  <span className="text-foreground/45">Classes</span>
+                  <span className="text-right text-foreground/55">{classification.classes.join(', ')}</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-white/30">Path</span>
-                  <span className="max-w-[180px] break-all text-right font-mono text-[9.5px] text-white/40">
+                  <span className="text-foreground/45">Path</span>
+                  <span className="max-w-[180px] break-all text-right font-mono text-[9.5px] text-foreground/55">
                     {data?.classification.relative_path ?? '—'}
                   </span>
                 </div>
-                <div className="mt-1 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2.5 text-[10px] leading-relaxed text-white/30">
+                <div className="mt-1 rounded-lg border border-foreground/[0.05] bg-white p-2.5 text-[10px] leading-relaxed text-foreground/45">
                   This report evaluates the classifier stage only. It does not measure generation quality or
                   routing savings.
                 </div>
@@ -276,7 +276,7 @@ export function ExperimentsPage() {
       {data && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[15px] font-medium tracking-tight text-white">Routing evaluation</h2>
+            <h2 className="text-[15px] font-medium tracking-tight text-foreground">Routing evaluation</h2>
             <Badge variant="muted">Experiment 2</Badge>
             {data.routing.available && <Badge variant="warning">smoke test — read caveats</Badge>}
           </div>
@@ -290,13 +290,13 @@ export function ExperimentsPage() {
             />
           ) : routing ? (
             <>
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/15 bg-amber-400/[0.035] px-4 py-3">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-300/70" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-500/[0.035] px-4 py-3">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600/70" />
                 <div className="space-y-1.5 text-[11px] leading-relaxed text-amber-100/60">
                   <p className="font-medium text-amber-200/80">
                     This is a {routing.benchmark_prompts_count}-prompt plumbing test, not a comparative routing benchmark.
                   </p>
-                  <ul className="list-disc space-y-1 pl-4 text-white/40">
+                  <ul className="list-disc space-y-1 pl-4 text-foreground/55">
                     <li>
                       Every configuration routed all prompts to <span className="font-mono">ollama:{routing.hardware_environment?.ollama_model ?? 'local model'}</span>.
                       With Gemini unavailable, the strategies had no distinct targets to choose between.
@@ -320,7 +320,7 @@ export function ExperimentsPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[720px] text-left">
                       <thead>
-                        <tr className="border-b border-white/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-white/25">
+                        <tr className="border-b border-foreground/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                           <th className="px-5 py-2 font-medium">Configuration</th>
                           <th className="px-3 py-2 text-right font-medium">Samples</th>
                           <th className="px-3 py-2 text-right font-medium">Mean latency</th>
@@ -334,28 +334,28 @@ export function ExperimentsPage() {
                         {routing.configurations.map((config) => (
                           <tr
                             key={config.configuration}
-                            className="border-b border-white/[0.04] text-[11.5px] last:border-0 hover:bg-white/[0.02]"
+                            className="border-b border-foreground/[0.04] text-[11.5px] last:border-0 hover:bg-foreground/[0.02]"
                           >
                             <td className="px-5 py-2.5">
-                              <div className="text-white/65">{config.configuration}</div>
-                              <div className="mt-0.5 font-mono text-[9.5px] text-white/25">{config.strategy}</div>
+                              <div className="text-foreground/65">{config.configuration}</div>
+                              <div className="mt-0.5 font-mono text-[9.5px] text-foreground/45">{config.strategy}</div>
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/40">
+                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                               {formatNumber(config.sample_count)}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/55">
+                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                               {formatMs(config.mean_latency_ms)}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/40">
+                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                               {formatMs(config.median_latency_ms)}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/55">
+                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                               {config.avg_quality_score}/5
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-white/40">
+                            <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                               {formatPercent(config.success_rate_pct)}
                             </td>
-                            <td className="px-5 py-2.5 text-right font-mono text-[10.5px] text-white/40">
+                            <td className="px-5 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                               {formatPercent(config.fallback_rate_pct)}
                             </td>
                           </tr>
@@ -363,7 +363,7 @@ export function ExperimentsPage() {
                       </tbody>
                     </table>
                   </div>
-                  <p className="px-5 pt-3 text-[10px] leading-relaxed text-white/25">
+                  <p className="px-5 pt-3 text-[10px] leading-relaxed text-foreground/45">
                     Mean and median latencies are reported by the evaluation script. Because all targets were
                     identical, differences here reflect run-to-run variance, not routing quality.
                   </p>
@@ -374,15 +374,15 @@ export function ExperimentsPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Cpu className="size-3.5 text-white/30" /> Hardware environment
+                      <Cpu className="size-3.5 text-foreground/45" /> Hardware environment
                     </CardTitle>
                     <CardDescription>As recorded by the evaluation run.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {Object.entries(routing.hardware_environment ?? {}).map(([key, value]) => (
                       <div key={key} className="flex items-start justify-between gap-3 text-[11px]">
-                        <span className="text-white/30">{titleCase(key)}</span>
-                        <span className="max-w-[65%] text-right font-mono text-[10px] text-white/55">{value}</span>
+                        <span className="text-foreground/45">{titleCase(key)}</span>
+                        <span className="max-w-[65%] text-right font-mono text-[10px] text-foreground/55">{value}</span>
                       </div>
                     ))}
                   </CardContent>
@@ -391,24 +391,24 @@ export function ExperimentsPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Info className="size-3.5 text-white/30" /> Provenance
+                      <Info className="size-3.5 text-foreground/45" /> Provenance
                     </CardTitle>
                     <CardDescription>Report file and generation time.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2 text-[11px]">
                     <div className="flex items-start justify-between gap-3">
-                      <span className="text-white/30">Path</span>
-                      <span className="max-w-[70%] break-all text-right font-mono text-[9.5px] text-white/40">
+                      <span className="text-foreground/45">Path</span>
+                      <span className="max-w-[70%] break-all text-right font-mono text-[9.5px] text-foreground/55">
                         {data.routing.relative_path}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-white/30">Generated</span>
-                      <span className="text-right text-white/55">
+                      <span className="text-foreground/45">Generated</span>
+                      <span className="text-right text-foreground/55">
                         {data.routing.generated_at ? formatDateTime(data.routing.generated_at) : '—'}
                       </span>
                     </div>
-                    <div className="mt-1 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2.5 text-[10px] leading-relaxed text-white/30">
+                    <div className="mt-1 rounded-lg border border-foreground/[0.05] bg-white p-2.5 text-[10px] leading-relaxed text-foreground/45">
                       Re-run the evaluation after enabling a genuinely distinct second target before treating
                       these results as a routing comparison.
                     </div>

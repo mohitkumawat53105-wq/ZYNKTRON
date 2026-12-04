@@ -18,7 +18,7 @@ export function DistributionBars({
   const total = entries.reduce((sum, entry) => sum + entry.value, 0)
 
   if (!entries.length) {
-    return <p className="py-6 text-center text-[11.5px] text-white/30">{emptyLabel}</p>
+    return <p className="py-6 text-center text-[11.5px] text-foreground/45">{emptyLabel}</p>
   }
 
   return (
@@ -28,14 +28,14 @@ export function DistributionBars({
         return (
           <div key={entry.label} className="space-y-1.5">
             <div className="flex items-center justify-between gap-3 text-[11.5px]">
-              <span className="truncate text-white/55">{entry.label}</span>
-              <span className="shrink-0 font-mono text-[10.5px] text-white/35">
+              <span className="truncate text-foreground/55">{entry.label}</span>
+              <span className="shrink-0 font-mono text-[10.5px] text-foreground/50">
                 {entry.value} · {share.toFixed(0)}%
               </span>
             </div>
-            <div className="h-1 overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="h-1 overflow-hidden rounded-full bg-foreground/[0.06]">
               <div
-                className={cn('h-full rounded-full bg-lime/80 transition-all duration-500', barClassName)}
+                className={cn('h-full rounded-full bg-brand/80 transition-all duration-500', barClassName)}
                 style={{ width: `${Math.max(3, (entry.value / max) * 100)}%` }}
               />
             </div>

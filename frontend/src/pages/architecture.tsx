@@ -103,18 +103,18 @@ export function ArchitecturePage() {
           <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-6">
             {STAGES.map((stage, index) => (
               <div key={stage.title} className="relative">
-                <div className="h-full rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 transition-colors hover:border-white/[0.12]">
+                <div className="h-full rounded-xl border border-foreground/[0.07] bg-white p-3.5 transition-colors hover:border-foreground/[0.12]">
                   <div className="flex items-center justify-between">
-                    <div className="flex size-8 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03]">
-                      <stage.icon className="size-4 text-lime/70" />
+                    <div className="flex size-8 items-center justify-center rounded-lg border border-foreground/[0.07] bg-white">
+                      <stage.icon className="size-4 text-brand/70" />
                     </div>
-                    <span className="font-mono text-[9.5px] text-white/20">0{index + 1}</span>
+                    <span className="font-mono text-[9.5px] text-foreground/40">0{index + 1}</span>
                   </div>
-                  <div className="mt-3 text-[11.5px] font-medium text-white/75">{stage.title}</div>
-                  <p className="mt-1 text-[10px] leading-relaxed text-white/30">{stage.description}</p>
+                  <div className="mt-3 text-[11.5px] font-medium text-foreground/75">{stage.title}</div>
+                  <p className="mt-1 text-[10px] leading-relaxed text-foreground/45">{stage.description}</p>
                 </div>
                 {index < STAGES.length - 1 && (
-                  <ArrowRight className="absolute -right-[7px] top-1/2 hidden size-3 -translate-y-1/2 text-white/15 xl:block" />
+                  <ArrowRight className="absolute -right-[7px] top-1/2 hidden size-3 -translate-y-1/2 text-foreground/40 xl:block" />
                 )}
               </div>
             ))}
@@ -126,7 +126,7 @@ export function ArchitecturePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Server className="size-3.5 text-white/30" /> Provider adapters
+              <Server className="size-3.5 text-foreground/45" /> Provider adapters
             </CardTitle>
             <CardDescription>Actual targets reported by GET /models.</CardDescription>
           </CardHeader>
@@ -135,45 +135,45 @@ export function ArchitecturePage() {
               [0, 1].map((index) => (
                 <div
                   key={`model-skeleton-${index}`}
-                  className="h-[62px] animate-pulse rounded-xl border border-white/[0.05] bg-white/[0.02]"
+                  className="h-[62px] animate-pulse rounded-xl border border-foreground/[0.05] bg-white"
                 />
               ))}
             {modelsQuery.isError && (
-              <div className="rounded-xl border border-red-400/15 bg-red-400/[0.035] px-3.5 py-3 text-[10.5px] leading-relaxed text-white/40">
+              <div className="rounded-xl border border-red-500/15 bg-red-500/[0.035] px-3.5 py-3 text-[10.5px] leading-relaxed text-foreground/55">
                 Could not read provider targets. Check that the API is reachable, then refresh this page.
               </div>
             )}
             {models.map((model) => (
               <div
                 key={`${model.provider}-${model.model}`}
-                className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.015] px-3.5 py-3"
+                className="flex items-start justify-between gap-3 rounded-xl border border-foreground/[0.06] bg-white px-3.5 py-3"
               >
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03]">
+                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-foreground/[0.07] bg-white">
                     {model.kind === 'local' ? (
-                      <Cpu className="size-3.5 text-orange-300/70" />
+                      <Cpu className="size-3.5 text-orange-600/70" />
                     ) : (
-                      <Cloud className="size-3.5 text-sky-300/70" />
+                      <Cloud className="size-3.5 text-sky-600/70" />
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate font-mono text-[11px] text-white/70">{model.model}</div>
-                    <div className="mt-0.5 text-[10px] text-white/30">
+                    <div className="truncate font-mono text-[11px] text-foreground/70">{model.model}</div>
+                    <div className="mt-0.5 text-[10px] text-foreground/45">
                       {titleCase(model.provider)} · {model.kind} · role {model.role}
                     </div>
                     {model.detail && (
-                      <div className="mt-1 line-clamp-2 text-[9.5px] leading-relaxed text-white/25">{model.detail}</div>
+                      <div className="mt-1 line-clamp-2 text-[9.5px] leading-relaxed text-foreground/45">{model.detail}</div>
                     )}
                   </div>
                 </div>
-                <span className="mt-1 flex shrink-0 items-center gap-1.5 text-[9.5px] text-white/35">
+                <span className="mt-1 flex shrink-0 items-center gap-1.5 text-[9.5px] text-foreground/50">
                   <StatusDot ok={model.available} />
                   {model.available ? 'ready' : model.enabled ? 'down' : 'off'}
                 </span>
               </div>
             ))}
             {!modelsQuery.isLoading && !modelsQuery.isError && models.length === 0 && (
-              <p className="py-4 text-center text-[11px] text-white/30">No provider targets configured.</p>
+              <p className="py-4 text-center text-[11px] text-foreground/45">No provider targets configured.</p>
             )}
           </CardContent>
         </Card>
@@ -181,33 +181,33 @@ export function ArchitecturePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Workflow className="size-3.5 text-white/30" /> Fallback policy
+              <Workflow className="size-3.5 text-foreground/45" /> Fallback policy
             </CardTitle>
             <CardDescription>Bounded to one retry, and only for transient failures.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-emerald-400/12 bg-emerald-400/[0.025] p-3">
-              <div className="text-[9.5px] uppercase tracking-[0.14em] text-emerald-300/60">Eligible for retry</div>
+            <div className="rounded-xl border border-emerald-500/12 bg-emerald-500/[0.025] p-3">
+              <div className="text-[9.5px] uppercase tracking-[0.14em] text-emerald-600/60">Eligible for retry</div>
               <ul className="mt-2 space-y-1.5">
                 {FALLBACK_ELIGIBLE.map((type) => (
-                  <li key={type} className="font-mono text-[9.5px] text-white/45">
+                  <li key={type} className="font-mono text-[9.5px] text-foreground/55">
                     {type}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-red-400/12 bg-red-400/[0.025] p-3">
-              <div className="text-[9.5px] uppercase tracking-[0.14em] text-red-300/60">Never retried</div>
+            <div className="rounded-xl border border-red-500/12 bg-red-500/[0.025] p-3">
+              <div className="text-[9.5px] uppercase tracking-[0.14em] text-red-600/60">Never retried</div>
               <ul className="mt-2 space-y-1.5">
                 {FALLBACK_INELIGIBLE.map((type) => (
-                  <li key={type} className="font-mono text-[9.5px] text-white/45">
+                  <li key={type} className="font-mono text-[9.5px] text-foreground/55">
                     {type}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="sm:col-span-2 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 text-[10px] leading-relaxed text-white/30">
-              A fallback runs only when <span className="font-mono text-white/50">allow_fallback</span> is true and the
+            <div className="sm:col-span-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
+              A fallback runs only when <span className="font-mono text-foreground/50">allow_fallback</span> is true and the
               fallback target differs from the primary. Retries are strictly capped at one attempt, so a failing
               chain cannot loop.
             </div>
@@ -220,7 +220,7 @@ export function ArchitecturePage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <HardDrive className="size-3.5 text-white/30" /> Runtime configuration
+                <HardDrive className="size-3.5 text-foreground/45" /> Runtime configuration
               </CardTitle>
               <CardDescription>Safe values from GET /system/info. No secrets are returned.</CardDescription>
             </CardHeader>
@@ -237,9 +237,9 @@ export function ArchitecturePage() {
                 ['Max output', formatNumber(system.max_output_tokens)],
                 ['Analytics window', `${system.analytics_default_days} days`],
               ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-3 border-b border-white/[0.04] py-1.5 text-[10.5px]">
-                  <span className="text-white/30">{label}</span>
-                  <span className="truncate font-mono text-white/55">{value}</span>
+                <div key={label} className="flex items-center justify-between gap-3 border-b border-foreground/[0.04] py-1.5 text-[10.5px]">
+                  <span className="text-foreground/45">{label}</span>
+                  <span className="truncate font-mono text-foreground/55">{value}</span>
                 </div>
               ))}
             </CardContent>
@@ -248,48 +248,48 @@ export function ArchitecturePage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Lock className="size-3.5 text-white/30" /> Data and secrets
+                <Lock className="size-3.5 text-foreground/45" /> Data and secrets
               </CardTitle>
               <CardDescription>Privacy defaults and credential boundaries.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 text-[11px]">
-                <span className="flex items-center gap-2 text-white/45">
-                  <Database className="size-3.5 text-white/25" /> Prompt storage
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+                <span className="flex items-center gap-2 text-foreground/55">
+                  <Database className="size-3.5 text-foreground/45" /> Prompt storage
                 </span>
                 <Badge variant={system.store_prompts ? 'warning' : 'success'}>
                   {system.store_prompts ? 'enabled (local)' : 'disabled'}
                 </Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 text-[11px]">
-                <span className="flex items-center gap-2 text-white/45">
-                  <Database className="size-3.5 text-white/25" /> SQLite request log
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+                <span className="flex items-center gap-2 text-foreground/55">
+                  <Database className="size-3.5 text-foreground/45" /> SQLite request log
                 </span>
                 <Badge variant="muted">{system.database_path_configured ? 'configured' : 'unknown'}</Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 text-[11px]">
-                <span className="flex items-center gap-2 text-white/45">
-                  <KeyRound className="size-3.5 text-white/25" /> Gemini key
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+                <span className="flex items-center gap-2 text-foreground/55">
+                  <KeyRound className="size-3.5 text-foreground/45" /> Gemini key
                 </span>
                 <Badge variant={system.gemini_configured ? 'success' : 'muted'}>
                   {system.gemini_configured ? 'present server-side' : 'missing'}
                 </Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 text-[11px]">
-                <span className="flex items-center gap-2 text-white/45">
-                  <Globe className="size-3.5 text-white/25" /> Cloud execution
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+                <span className="flex items-center gap-2 text-foreground/55">
+                  <Globe className="size-3.5 text-foreground/45" /> Cloud execution
                 </span>
                 <Badge variant={system.gemini_active ? 'success' : 'warning'}>
                   {system.gemini_active ? 'enabled' : 'disabled'}
                 </Badge>
               </div>
-              <div className="flex items-start gap-2 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5 text-[10px] leading-relaxed text-white/30">
-                <TriangleAlert className="mt-0.5 size-3 shrink-0 text-amber-300/50" />
+              <div className="flex items-start gap-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
+                <TriangleAlert className="mt-0.5 size-3 shrink-0 text-amber-600/50" />
                 Provider keys are read only by the backend. The React bundle uses {API_BASE_URL} and never sees
                 credentials.
               </div>
               {!system.distinct_fallback_configured && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-400/12 bg-amber-400/[0.025] px-3 py-2.5 text-[10px] leading-relaxed text-amber-100/45">
+                <div className="flex items-start gap-2 rounded-lg border border-amber-500/12 bg-amber-500/[0.025] px-3 py-2.5 text-[10px] leading-relaxed text-amber-100/45">
                   <TriangleAlert className="mt-0.5 size-3 shrink-0" />
                   No second distinct target is currently active. Fallback is configured but cannot rescue a
                   complete local outage until another target is enabled.
@@ -303,7 +303,7 @@ export function ArchitecturePage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <GitBranch className="size-3.5 text-white/30" /> API surface
+            <GitBranch className="size-3.5 text-foreground/45" /> API surface
           </CardTitle>
           <CardDescription>The endpoints this dashboard consumes, all served by the same FastAPI app.</CardDescription>
         </CardHeader>
@@ -311,7 +311,7 @@ export function ArchitecturePage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left">
               <thead>
-                <tr className="border-b border-white/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-white/25">
+                <tr className="border-b border-foreground/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                   <th className="px-5 py-2 font-medium">Method</th>
                   <th className="px-3 py-2 font-medium">Path</th>
                   <th className="px-5 py-2 font-medium">Purpose</th>
@@ -327,21 +327,21 @@ export function ArchitecturePage() {
                   ['GET', '/experiments', 'On-disk benchmark reports with provenance.'],
                   ['GET', '/health', 'Liveness probe.'],
                 ].map(([method, path, purpose]) => (
-                  <tr key={path} className="border-b border-white/[0.04] text-[11px] last:border-0">
+                  <tr key={path} className="border-b border-foreground/[0.04] text-[11px] last:border-0">
                     <td className="px-5 py-2.5">
                       <span
                         className={cn(
                           'inline-flex rounded-md border px-1.5 py-0.5 font-mono text-[9px]',
                           method === 'POST'
-                            ? 'border-lime/20 bg-lime/[0.07] text-lime/85'
-                            : 'border-white/10 bg-white/[0.03] text-white/40',
+                            ? 'border-brand/20 bg-brand/[0.07] text-brand/85'
+                            : 'border-foreground/10 bg-white text-foreground/55',
                         )}
                       >
                         {method}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-[10.5px] text-white/60">{path}</td>
-                    <td className="px-5 py-2.5 text-[10.5px] text-white/35">{purpose}</td>
+                    <td className="px-3 py-2.5 font-mono text-[10.5px] text-foreground/60">{path}</td>
+                    <td className="px-5 py-2.5 text-[10.5px] text-foreground/50">{purpose}</td>
                   </tr>
                 ))}
               </tbody>
@@ -350,18 +350,18 @@ export function ArchitecturePage() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] text-white/25">
+      <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] text-foreground/45">
         <span className="flex items-center gap-1.5">
           <Lock className="size-3" /> keys stay server-side
         </span>
-        <span className="size-0.5 rounded-full bg-white/20" />
+        <span className="size-0.5 rounded-full bg-foreground/20" />
         <span>metadata-only observability when prompt storage is off</span>
-        <span className="size-0.5 rounded-full bg-white/20" />
+        <span className="size-0.5 rounded-full bg-foreground/20" />
         <a
           href={`${API_BASE_URL}/redoc`}
           target="_blank"
           rel="noreferrer"
-          className="text-white/40 underline-offset-4 hover:text-white hover:underline"
+          className="text-foreground/55 underline-offset-4 hover:text-foreground hover:underline"
         >
           ReDoc reference
         </a>
