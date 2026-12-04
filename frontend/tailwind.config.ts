@@ -45,8 +45,8 @@ export default {
           foreground: 'hsl(var(--card-foreground))',
         },
         brand: {
-          DEFAULT: '#ea580c',
-          soft: 'rgba(234, 88, 12, 0.12)',
+          DEFAULT: '#314C3B',
+          soft: 'rgba(49, 76, 59, 0.12)',
         },
       },
       borderRadius: {
@@ -63,9 +63,10 @@ export default {
         tightest: '-0.045em',
       },
       boxShadow: {
-        panel: '0 24px 80px -32px rgba(0, 0, 0, 0.25)',
-        card: '0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -16px rgba(0, 0, 0, 0.12)',
-        glow: '0 0 0 1px rgba(234, 88, 12, 0.14), 0 8px 32px -16px rgba(234, 88, 12, 0.4)',
+        panel: '0 32px 64px -32px rgba(35, 48, 40, 0.3)',
+        card: '0 1px 2px rgba(35, 48, 40, 0.05), 0 18px 40px -18px rgba(35, 48, 40, 0.2)',
+        float: '0 2px 6px rgba(35, 48, 40, 0.06), 0 28px 56px -24px rgba(35, 48, 40, 0.24)',
+        glow: '0 0 0 1px rgba(49, 76, 59, 0.16), 0 12px 32px -16px rgba(49, 76, 59, 0.45)',
       },
       keyframes: {
         'fade-up': {

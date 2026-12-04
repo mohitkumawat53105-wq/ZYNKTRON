@@ -151,7 +151,7 @@ export function ArchitecturePage() {
                 <div className="flex min-w-0 items-start gap-2.5">
                   <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-foreground/[0.07] bg-white">
                     {model.kind === 'local' ? (
-                      <Cpu className="size-3.5 text-orange-600/70" />
+                      <Cpu className="size-3.5 text-[#4C6B55]" />
                     ) : (
                       <Cloud className="size-3.5 text-sky-600/70" />
                     )}

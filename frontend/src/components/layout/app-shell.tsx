@@ -42,8 +42,8 @@ function NavLinks({ compact = false }: { compact?: boolean }) {
             cn(
               'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-[7px] text-[11.5px] font-medium transition-all',
               isActive
-                ? 'bg-foreground/[0.08] text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
-                : 'text-foreground/55 hover:bg-foreground/[0.05] hover:text-foreground',
+                ? 'bg-white text-foreground shadow-[0_1px_3px_rgba(35,48,40,0.14)]'
+                : 'text-foreground/55 hover:bg-white/60 hover:text-foreground',
             )
           }
         >
@@ -69,47 +69,48 @@ export function AppShell() {
       {/* Ambient background */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="dot-grid dot-grid-mask absolute inset-0 opacity-[0.55]" />
-        <div className="absolute -top-48 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-brand/[0.045] blur-[140px]" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-foreground/10 to-transparent" />
+        <div className="absolute -top-48 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-brand/[0.05] blur-[140px]" />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-foreground/[0.06] bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-4 px-4 lg:px-6">
-          <Link to="/" className="shrink-0" aria-label="RouteLLM home">
-            <Brand />
-          </Link>
+      <header className="sticky top-3 z-40 px-3 sm:px-4 lg:px-6">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col overflow-hidden rounded-[26px] bg-white/90 shadow-[0_4px_24px_-6px_rgba(35,48,40,0.14),0_1px_2px_rgba(35,48,40,0.05)] backdrop-blur-xl lg:rounded-full">
+          <div className="flex h-14 items-center gap-4 px-4 lg:px-5">
+            <Link to="/" className="shrink-0" aria-label="RouteLLM home">
+              <Brand />
+            </Link>
 
-          <nav className="mx-auto hidden lg:block">
-            <div className="flex items-center gap-0.5 rounded-full border border-foreground/[0.06] bg-white p-1">
-              <NavLinks />
+            <nav className="mx-auto hidden lg:block">
+              <div className="flex items-center gap-0.5 rounded-full bg-secondary/70 p-1">
+                <NavLinks />
+              </div>
+            </nav>
+
+            <div className="ml-auto flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="hidden items-center gap-2 rounded-full bg-secondary/70 px-2.5 py-1 text-[10.5px] text-foreground/65 sm:inline-flex">
+                    <StatusDot ok={online} />
+                    {online ? 'API online' : healthQuery.isLoading ? 'Connecting…' : 'API offline'}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <span className="font-mono">{API_BASE_URL}</span>
+                </TooltipContent>
+              </Tooltip>
+
+              <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+                <a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">
+                  API Platform
+                  <ArrowUpRight className="size-3.5" />
+                </a>
+              </Button>
             </div>
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="hidden items-center gap-2 rounded-full border border-foreground/[0.07] bg-white px-2.5 py-1 text-[10.5px] text-foreground/55 sm:inline-flex">
-                  <StatusDot ok={online} />
-                  {online ? 'API online' : healthQuery.isLoading ? 'Connecting…' : 'API offline'}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                <span className="font-mono">{API_BASE_URL}</span>
-              </TooltipContent>
-            </Tooltip>
-
-            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
-              <a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">
-                API Platform
-                <ArrowUpRight className="size-3.5" />
-              </a>
-            </Button>
           </div>
-        </div>
 
-        {/* Mobile nav */}
-        <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto border-t border-foreground/[0.04] px-3 py-2 lg:hidden">
-          <NavLinks compact />
+          {/* Mobile nav */}
+          <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto border-t border-foreground/[0.06] px-3 py-2 lg:hidden">
+            <NavLinks compact />
+          </div>
         </div>
       </header>
 
@@ -119,11 +120,11 @@ export function AppShell() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-foreground/[0.05]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-2 px-4 py-5 text-[10.5px] text-foreground/55 sm:flex-row sm:items-center sm:justify-between lg:px-6">
+      <footer className="mx-auto w-full max-w-[1440px] px-4 pb-6 lg:px-6">
+        <div className="flex flex-col gap-2 rounded-[24px] bg-white px-5 py-5 text-[10.5px] text-foreground/55 shadow-card sm:flex-row sm:items-center sm:justify-between">
           <span>
             RouteLLM · local-first model routing ·{' '}
-            <span className="font-mono text-foreground/55">{API_BASE_URL}</span>
+            <span className="font-mono text-foreground/65">{API_BASE_URL}</span>
           </span>
           <span>All metrics are read directly from the API and SQLite store. Nothing is fabricated.</span>
         </div>

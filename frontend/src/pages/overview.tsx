@@ -68,7 +68,7 @@ export function OverviewPage() {
   return (
     <div className="space-y-8">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[28px] border border-foreground/[0.07] bg-gradient-to-b from-brand/[0.06] via-brand/[0.015] to-transparent px-6 py-12 text-center sm:py-16">
+      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-b from-brand/[0.06] via-brand/[0.015] to-transparent px-6 py-12 text-center shadow-card sm:py-16">
         <div className="dot-grid dot-grid-mask pointer-events-none absolute inset-0 opacity-40" />
         <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-[560px] -translate-x-1/2 rounded-full bg-brand/[0.07] blur-[90px]" />
 
@@ -191,8 +191,8 @@ export function OverviewPage() {
                         <AreaChart data={chartData} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
                           <defs>
                             <linearGradient id="successFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#ea580c" stopOpacity={0.28} />
-                              <stop offset="100%" stopColor="#ea580c" stopOpacity={0} />
+                              <stop offset="0%" stopColor="#314C3B" stopOpacity={0.28} />
+                              <stop offset="100%" stopColor="#314C3B" stopOpacity={0} />
                             </linearGradient>
                             <linearGradient id="failureFill" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor="#ef4444" stopOpacity={0.22} />
@@ -213,7 +213,7 @@ export function OverviewPage() {
                             type="monotone"
                             dataKey="success"
                             name="Success"
-                            stroke="#ea580c"
+                            stroke="#314C3B"
                             strokeWidth={1.6}
                             fill="url(#successFill)"
                           />
@@ -391,7 +391,7 @@ export function OverviewPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/[0.06] bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-card">
         <div className="flex items-center gap-2 text-[11.5px] text-foreground/50">
           <StatusDot ok={isConnected} />
           {isConnected ? 'Provider registry reachable' : 'Checking the provider registry…'}

@@ -44,7 +44,7 @@ export function ChartTooltip({
           return (
             <div key={`${name}-${index}`} className="flex items-center justify-between gap-4 text-[11.5px]">
               <span className="flex items-center gap-1.5 text-foreground/50">
-                <span className="size-1.5 rounded-full" style={{ background: entry.color ?? '#ea580c' }} />
+                <span className="size-1.5 rounded-full" style={{ background: entry.color ?? '#314C3B' }} />
                 {name}
               </span>
               <span className="font-mono text-foreground/85">
@@ -60,4 +60,4 @@ export function ChartTooltip({
 
 export const CHART_GRID_STROKE = 'rgba(0,0,0,0.06)'
 export const CHART_AXIS_TICK = { fontSize: 10, fill: 'rgba(0,0,0,0.35)' }
-export const CHART_COLORS = ['#ea580c', '#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#8b5cf6']
+export const CHART_COLORS = ['#314C3B', '#4C6B55', '#6D8C73', '#92AA97', '#BDC9B8', '#DCE3D5']

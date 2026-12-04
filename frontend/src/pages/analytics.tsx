@@ -173,7 +173,7 @@ export function AnalyticsPage() {
                         <span className="size-1.5 rounded-full bg-red-500" /> failure
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="size-1.5 rounded-full bg-sky-500" /> latency
+                        <span className="size-1.5 rounded-full bg-[#6D8C73]" /> latency
                       </span>
                     </div>
                   </CardHeader>
@@ -213,7 +213,7 @@ export function AnalyticsPage() {
                             dataKey="success"
                             name="Success"
                             stackId="requests"
-                            fill="#ea580c"
+                            fill="#314C3B"
                             fillOpacity={0.8}
                             radius={[0, 0, 0, 0]}
                             maxBarSize={26}
@@ -233,7 +233,7 @@ export function AnalyticsPage() {
                             type="monotone"
                             dataKey="latency"
                             name="Avg latency"
-                            stroke="#38bdf8"
+                            stroke="#6D8C73"
                             strokeWidth={1.5}
                             dot={false}
                             connectNulls

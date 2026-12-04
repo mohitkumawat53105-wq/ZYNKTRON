@@ -34,7 +34,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
-        'max-h-[85vh] overflow-y-auto rounded-2xl border border-foreground/10 bg-white p-6 shadow-2xl shadow-black/20',
+        'max-h-[85vh] overflow-y-auto rounded-[24px] bg-white p-6 shadow-float',
         'data-[state=open]:animate-fade-in',
         className,
       )}

@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils'
 export function StatusDot({ ok, className }: { ok: boolean; className?: string }) {
   return (
     <span className={cn('relative flex size-2', className)}>
-      {ok && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/50" />}
-      <span className={cn('relative inline-flex size-2 rounded-full', ok ? 'bg-emerald-500' : 'bg-foreground/25')} />
+      {ok && <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#4C6B55]/45" />}
+      <span className={cn('relative inline-flex size-2 rounded-full', ok ? 'bg-[#4C6B55]' : 'bg-foreground/25')} />
     </span>
   )
 }
@@ -35,7 +35,7 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 const CATEGORY_STYLES: Record<string, string> = {
-  coding: 'border-sky-500/20 bg-sky-500/[0.08] text-sky-600',
+  coding: 'border-[#6D8C73]/25 bg-[#6D8C73]/10 text-[#4C6B55]',
   math: 'border-violet-500/20 bg-violet-500/[0.08] text-violet-600',
   reasoning: 'border-amber-500/20 bg-amber-500/[0.08] text-amber-600',
   summarization: 'border-teal-500/20 bg-teal-500/[0.08] text-teal-600',
@@ -62,7 +62,7 @@ export function ProviderBadge({ provider, model }: { provider: string; model?: s
       <span
         className={cn(
           'size-1.5 shrink-0 rounded-full',
-          provider === 'ollama' ? 'bg-orange-500' : provider === 'gemini' ? 'bg-blue-500' : 'bg-foreground/40',
+          provider === 'ollama' ? 'bg-[#314C3B]' : provider === 'gemini' ? 'bg-[#4C6B55]' : 'bg-foreground/40',
         )}
       />
       <span className="truncate">{model || provider}</span>

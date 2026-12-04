@@ -86,7 +86,7 @@ function ConfusionMatrix({ title, report }: { title: string; report: Classificat
                       'm-[1px] flex aspect-square items-center justify-center rounded-[4px] border border-foreground/[0.03] font-mono text-[9.5px]',
                       rowIndex === columnIndex ? 'text-brand' : 'text-foreground/50',
                     )}
-                    style={{ background: `rgba(234,88,12,${(value / max) * 0.22})` }}
+                    style={{ background: `rgba(49,76,59,${(value / max) * 0.22})` }}
                     title={`${classes[rowIndex]} → ${classes[columnIndex]}: ${value}`}
                   >
                     {value}

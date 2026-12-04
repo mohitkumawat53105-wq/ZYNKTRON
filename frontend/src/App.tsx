@@ -46,7 +46,7 @@ export default function App() {
             background: '#ffffff',
             border: '1px solid rgba(0,0,0,0.08)',
             color: 'rgba(0,0,0,0.85)',
-            boxShadow: '0 12px 32px -16px rgba(0,0,0,0.25)',
+            boxShadow: '0 12px 32px -16px rgba(35, 48, 40, 0.3)',
             fontSize: '12.5px',
             borderRadius: '12px',
           },
