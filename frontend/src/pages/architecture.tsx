@@ -277,10 +277,18 @@ export function ArchitecturePage() {
               </div>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
+                  <KeyRound className="size-3.5 text-foreground/45" /> OpenAI-compatible key
+                </span>
+                <Badge variant={system.openai_configured ? 'success' : 'muted'}>
+                  {system.openai_configured ? 'present server-side' : 'missing'}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+                <span className="flex items-center gap-2 text-foreground/55">
                   <Globe className="size-3.5 text-foreground/45" /> Cloud execution
                 </span>
-                <Badge variant={system.gemini_active ? 'success' : 'warning'}>
-                  {system.gemini_active ? 'enabled' : 'disabled'}
+                <Badge variant={system.cloud_provider ? 'success' : 'warning'}>
+                  {system.cloud_provider ? `enabled · ${system.cloud_provider}` : 'disabled'}
                 </Badge>
               </div>
               <div className="flex items-start gap-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">

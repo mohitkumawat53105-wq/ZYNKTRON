@@ -155,7 +155,7 @@ def get_system_info():
     """Expose safe runtime configuration for the dashboard. Never returns secrets."""
     coding_model = settings.OLLAMA_CODING_MODEL
     distinct_fallback = bool(
-        settings.gemini_active
+        settings.cloud_active
         or (coding_model and coding_model != settings.OLLAMA_MODEL)
     )
     return SystemInfoResponse(
@@ -174,6 +174,12 @@ def get_system_info():
         gemini_configured=settings.gemini_available,
         gemini_enabled=settings.GEMINI_ENABLED,
         gemini_active=settings.gemini_active,
+        openai_model=settings.OPENAI_MODEL,
+        openai_base_url=settings.OPENAI_BASE_URL,
+        openai_configured=settings.openai_available,
+        openai_enabled=settings.OPENAI_ENABLED,
+        openai_active=settings.openai_active,
+        cloud_provider=settings.cloud_provider,
         store_prompts=settings.STORE_PROMPTS,
         default_temperature=settings.DEFAULT_TEMPERATURE,
         default_top_p=settings.DEFAULT_TOP_P,

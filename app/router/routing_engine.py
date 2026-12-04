@@ -27,10 +27,15 @@ class RoutingPolicy:
         local_general = Target(provider="ollama", model=settings.OLLAMA_MODEL)
         local_coding = Target(provider="ollama", model=settings.OLLAMA_CODING_MODEL or settings.OLLAMA_MODEL)
 
-        # Cloud defaults (only when a key is present AND cloud routing is enabled)
-        cloud_target = Target(provider="gemini", model=settings.GEMINI_MODEL)
-
-        has_gemini = settings.gemini_active
+        # Cloud defaults (only when a key is present AND cloud routing is enabled).
+        # settings.cloud_provider resolves Gemini vs the OpenAI-compatible target.
+        cloud_provider = settings.cloud_provider
+        cloud_target = (
+            Target(provider=cloud_provider, model=settings.cloud_model)
+            if cloud_provider and settings.cloud_model
+            else None
+        )
+        has_cloud = cloud_target is not None
         local_fallback = local_coding if local_coding != local_general else None
 
         # Policy definition:
@@ -38,44 +43,50 @@ class RoutingPolicy:
         # A fallback is only declared when it is genuinely distinct and usable.
         # Otherwise the request fails honestly instead of retrying a disabled target.
         self.rules: dict[TaskCategory, tuple[Target, Target | None]] = {
-            # Coding: specialize with coding model (or Gemini if available)
+            # Coding: specialize with coding model (or active cloud target if available)
             TaskCategory.CODING: (
-                cloud_target if has_gemini else local_coding,
-                local_coding if has_gemini else local_fallback,
+                cloud_target if has_cloud else local_coding,
+                local_coding if has_cloud else local_fallback,
             ),
-            # Math: prefers high-precision reasoning (Gemini primary if available, else local)
+            # Math: prefers high-precision reasoning (cloud primary if available, else local)
             TaskCategory.MATH: (
-                cloud_target if has_gemini else local_general,
-                local_general if has_gemini else None,
+                cloud_target if has_cloud else local_general,
+                local_general if has_cloud else None,
             ),
             # Complex reasoning: cloud model if available, else local
             TaskCategory.REASONING: (
-                cloud_target if has_gemini else local_general,
-                local_general if has_gemini else None,
+                cloud_target if has_cloud else local_general,
+                local_general if has_cloud else None,
             ),
             # Summarization: fast local execution
             TaskCategory.SUMMARIZATION: (
                 local_general,
-                cloud_target if has_gemini else local_fallback,
+                cloud_target if has_cloud else local_fallback,
             ),
             # General: fast local execution
             TaskCategory.GENERAL: (
                 local_general,
-                cloud_target if has_gemini else local_fallback,
+                cloud_target if has_cloud else local_fallback,
             ),
             # Unknown / low confidence: default to general local
             TaskCategory.UNKNOWN: (
                 local_general,
-                cloud_target if has_gemini else local_fallback,
+                cloud_target if has_cloud else local_fallback,
             ),
         }
 
     def get_targets(self, category: TaskCategory) -> tuple[Target, Target | None]:
+        cloud_provider = settings.cloud_provider
+        cloud_target = (
+            Target(provider=cloud_provider, model=settings.cloud_model)
+            if cloud_provider and settings.cloud_model
+            else None
+        )
         return self.rules.get(
             category,
             (
                 Target(provider="ollama", model=settings.OLLAMA_MODEL),
-                Target(provider="gemini", model=settings.GEMINI_MODEL) if settings.gemini_active else None,
+                cloud_target,
             ),
         )
 
@@ -104,14 +115,13 @@ class RoutingEngine:
             if not manual_provider:
                 raise ValueError("Manual routing mode requires 'provider'.")
             provider = manual_provider.strip().lower()
-            model = manual_model.strip() if manual_model else (
-                settings.OLLAMA_MODEL if provider == "ollama" else settings.GEMINI_MODEL
-            )
+            model = manual_model.strip() if manual_model else settings.default_model_for(provider)
 
             # In manual mode, fallback to a genuinely distinct, configured target.
             if provider == "ollama":
-                if settings.gemini_active:
-                    fallback = Target(provider="gemini", model=settings.GEMINI_MODEL)
+                cloud_provider = settings.cloud_provider
+                if cloud_provider and settings.cloud_model:
+                    fallback = Target(provider=cloud_provider, model=settings.cloud_model)
                 elif settings.OLLAMA_CODING_MODEL and settings.OLLAMA_CODING_MODEL != model:
                     fallback = Target(provider="ollama", model=settings.OLLAMA_CODING_MODEL)
                 else:

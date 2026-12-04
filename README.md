@@ -170,13 +170,16 @@ Copy `.env.example` to `.env`:
 ```powershell
 Copy-Item .env.example .env
 ```
-*(Optional: add `GEMINI_API_KEY` from Google AI Studio. RouteLLM works 100% offline with Ollama if left blank. Keep `GEMINI_ENABLED=false` unless billing/quota for the key is confirmed.)*
+*(Optional: add `GEMINI_API_KEY` from Google AI Studio, or `OPENAI_API_KEY` + `OPENAI_BASE_URL` for any OpenAI-compatible provider (OpenAI, OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). RouteLLM works 100% offline with Ollama if both are left blank. Keep `*_ENABLED=false` unless billing/quota for the key is confirmed.)*
 
 Relevant runtime flags:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GEMINI_ENABLED` | `false` | Allows cloud routing. A key alone is not enough. |
+| `GEMINI_ENABLED` | `false` | Allows Gemini cloud routing. A key alone is not enough. |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | — / `https://api.openai.com/v1` / `gpt-4o-mini` | Alternative cloud provider: any OpenAI-compatible endpoint. |
+| `OPENAI_ENABLED` | `false` | Allows OpenAI-compatible cloud routing. Same opt-in rule as Gemini. |
+| `CLOUD_PROVIDER` | `auto` | Which cloud target auto-routing uses when several are enabled: `auto`, `gemini`, or `openai`. |
 | `STORE_PROMPTS` | `false` | Stores prompt text in SQLite for local search. Off by default for privacy. |
 | `OLLAMA_NUM_CTX` | `4096` | Local context window. |
 | `OLLAMA_NUM_PREDICT` | `512` | Default max generated tokens. |
@@ -292,6 +295,7 @@ Configuration is read from `.env` (git-ignored) with safe defaults:
 | `API_AUTH_TOKEN` | *(empty)* | Shared bearer token for every endpoint except `/health`. **Set this for any network-exposed deployment** — an unauthenticated API can be driven by anyone who can reach it. |
 | `STORE_PROMPTS` | `false` | Prompt bodies in History. Keep off for shared deployments. |
 | `GEMINI_ENABLED` | `false` | Cloud routing stays opt-in. |
+| `OPENAI_API_KEY` / `OPENAI_ENABLED` | *(empty)* / `false` | Alternative OpenAI-compatible cloud target; also opt-in. |
 | `WEB_PORT` | `8080` | Published UI port. |
 | `NGINX_TEMPLATE` | `http` | `http` or `tls` nginx profile. |
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | Ollama on the host. |
@@ -322,7 +326,7 @@ before — authentication is opt-in via `API_AUTH_TOKEN` and disabled when unset
 - Local inference latency depends directly on GPU VRAM availability and hardware offload. Warm runs still take several seconds.
 - Rule-based classification can be sensitive to rare phrasing, while small-sample ML models require careful probability calibration.
 - RouteLLM logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
-- Gemini may reject generation with HTTP 403 even when the key and model metadata are valid. `GEMINI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure.
+- Gemini may reject generation with HTTP 403 even when the key and model metadata are valid. `GEMINI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. The same applies to the OpenAI-compatible provider (`OPENAI_ENABLED=false`): when Gemini is unusable, set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_ENABLED=true` to route cloud traffic through a different model instead.
 - A provider failure is returned as HTTP 200 with `status: "failure"` and an error type. The React UI treats that as a failure; it never masks provider errors as success.
 - Fallback is capped at one attempt and requires a genuinely distinct configured target. With only one usable local target, a local outage cannot be rescued.
 - The checked-in routing evaluation is a smoke test; only the classification report supports comparative claims.

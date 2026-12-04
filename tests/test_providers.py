@@ -13,6 +13,7 @@ from app.providers import (
     FALLBACK_INELIGIBLE,
     GeminiProvider,
     OllamaProvider,
+    OpenAIProvider,
     ProviderAuthenticationError,
     ProviderBadRequest,
     ProviderRateLimited,
@@ -157,6 +158,97 @@ class TestProviderFactory:
         assert isinstance(p, GeminiProvider)
         assert p.model_name == "gemini-2.0-flash"
 
+    def test_get_openai_provider(self):
+        p = get_provider("openai", "gpt-4o-mini")
+        assert isinstance(p, OpenAIProvider)
+        assert p.model_name == "gpt-4o-mini"
+
     def test_get_unknown_provider(self):
         with pytest.raises(ValueError):
-            get_provider("openai")
+            get_provider("bedrock")
+
+
+class TestOpenAIProvider:
+    """Test OpenAI-compatible adapter and its opt-in gating."""
+
+    def test_openai_properties(self):
+        provider = OpenAIProvider(
+            model="test-model",
+            api_key="sk-test",
+            base_url="https://example.com/v1/",
+        )
+        assert provider.name == "openai"
+        assert provider.model_name == "test-model"
+        assert provider.base_url == "https://example.com/v1"
+        assert provider.is_available() is True
+
+    def test_openai_requires_key(self):
+        provider = OpenAIProvider(model="test-model", api_key="")
+        assert provider.is_available() is False
+        with pytest.raises(ProviderAuthenticationError):
+            provider.generate("Hi")
+
+    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", True)
+    @patch("httpx.Client.post")
+    def test_openai_generate_success(self, mock_post):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "choices": [{"message": {"content": "Hello from mock cloud"}}],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 11},
+        }
+        mock_post.return_value = mock_response
+
+        provider = OpenAIProvider(model="test-model", api_key="sk-test")
+        res = provider.generate("Hi")
+
+        assert isinstance(res, ProviderResponse)
+        assert res.text == "Hello from mock cloud"
+        assert res.provider == "openai"
+        assert res.model == "test-model"
+        assert res.input_tokens == 7
+        assert res.output_tokens == 11
+
+    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", False)
+    @patch("httpx.Client.post")
+    def test_openai_disabled_is_never_called(self, mock_post):
+        provider = OpenAIProvider(model="test-model", api_key="sk-test")
+        with pytest.raises(ProviderUnavailable):
+            provider.generate("Hi")
+        mock_post.assert_not_called()
+
+    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", True)
+    @patch("httpx.Client.post")
+    def test_openai_auth_error(self, mock_post):
+        mock_response = MagicMock()
+        mock_response.status_code = 401
+        mock_response.text = "invalid api key"
+        mock_post.return_value = mock_response
+
+        provider = OpenAIProvider(model="test-model", api_key="sk-wrong")
+        with pytest.raises(ProviderAuthenticationError):
+            provider.generate("Hi")
+
+    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", True)
+    @patch("httpx.Client.post")
+    def test_openai_unknown_model_is_bad_request(self, mock_post):
+        mock_response = MagicMock()
+        mock_response.status_code = 404
+        mock_response.text = "model not found"
+        mock_post.return_value = mock_response
+
+        provider = OpenAIProvider(model="nope", api_key="sk-test")
+        with pytest.raises(ProviderBadRequest):
+            provider.generate("Hi")
+
+    @patch("httpx.Client.get")
+    def test_openai_check_model_access_success(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"data": [{"id": "test-model"}]}
+        mock_get.return_value = mock_response
+
+        provider = OpenAIProvider(model="test-model", api_key="sk-test")
+        ok, detail = provider.check_model_access()
+        assert ok is True
+        assert "test-model" in detail

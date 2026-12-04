@@ -269,6 +269,12 @@ class SystemInfoResponse(BaseModel):
     gemini_configured: bool
     gemini_enabled: bool
     gemini_active: bool
+    openai_model: str
+    openai_base_url: str
+    openai_configured: bool
+    openai_enabled: bool
+    openai_active: bool
+    cloud_provider: str | None
     store_prompts: bool
     default_temperature: float
     default_top_p: float

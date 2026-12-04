@@ -65,6 +65,12 @@ export interface SystemInfo {
   gemini_configured: boolean
   gemini_enabled: boolean
   gemini_active: boolean
+  openai_model: string
+  openai_base_url: string
+  openai_configured: boolean
+  openai_enabled: boolean
+  openai_active: boolean
+  cloud_provider: string | null
   store_prompts: boolean
   default_temperature: number
   default_top_p: number

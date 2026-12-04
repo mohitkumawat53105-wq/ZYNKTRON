@@ -111,6 +111,8 @@ class TestEnrichedApiContract:
         data = response.json()
         assert data["version"]
         assert "gemini_configured" in data
+        assert "openai_configured" in data
+        assert "cloud_provider" in data
         assert "gemini_enabled" in data
         assert "store_prompts" in data
         assert "api_key" not in str(data).lower()

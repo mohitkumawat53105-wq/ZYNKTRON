@@ -39,7 +39,7 @@ class Orchestrator:
 
     def list_available_models(self) -> list[ModelInfo]:
         """Check configured targets and report honest availability details."""
-        from app.providers import GeminiProvider, OllamaProvider
+        from app.providers import GeminiProvider, OllamaProvider, OpenAIProvider
 
         models: list[ModelInfo] = []
 
@@ -133,6 +133,44 @@ class Orchestrator:
                 context_window=None,
                 base_url=None,
                 detail=detail,
+            )
+        )
+
+        # ── OpenAI-compatible cloud model ───────────────────
+        openai = OpenAIProvider(model=settings.OPENAI_MODEL)
+        oa_configured = settings.openai_available
+        oa_enabled = settings.OPENAI_ENABLED
+        oa_metadata_ok = False
+        oa_detail = "OpenAI-compatible API key is not configured."
+
+        if oa_configured:
+            oa_metadata_ok, oa_metadata_detail = openai.check_model_access()
+            if not oa_enabled:
+                oa_detail = (
+                    "API key is configured, but cloud routing is disabled "
+                    "(OPENAI_ENABLED=false). Enable it only after confirming "
+                    "the model name and account credit."
+                )
+            elif oa_metadata_ok:
+                oa_detail = f"Cloud routing enabled. {oa_metadata_detail}"
+            else:
+                oa_detail = f"Cloud routing enabled, but model metadata failed: {oa_metadata_detail}"
+
+        models.append(
+            ModelInfo(
+                provider="openai",
+                model=settings.OPENAI_MODEL,
+                available=oa_configured and oa_enabled and oa_metadata_ok,
+                kind="cloud",
+                configured=oa_configured,
+                enabled=oa_enabled,
+                reachable=oa_metadata_ok,
+                verification="model_metadata" if oa_metadata_ok else "credential_presence",
+                role="cloud",
+                is_default=False,
+                context_window=None,
+                base_url=settings.OPENAI_BASE_URL,
+                detail=oa_detail,
             )
         )
 

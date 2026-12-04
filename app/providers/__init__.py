@@ -18,6 +18,7 @@ from app.providers.base import (
 )
 from app.providers.gemini_provider import GeminiProvider
 from app.providers.ollama_provider import OllamaProvider
+from app.providers.openai_provider import OpenAIProvider
 
 
 def get_provider(provider_name: str, model_name: str | None = None) -> BaseProvider:
@@ -29,14 +30,19 @@ def get_provider(provider_name: str, model_name: str | None = None) -> BaseProvi
         return OllamaProvider(model=model_name)
     elif provider_name == "gemini":
         return GeminiProvider(model=model_name)
+    elif provider_name == "openai":
+        return OpenAIProvider(model=model_name)
     else:
-        raise ValueError(f"Unknown provider: '{provider_name}'. Supported: 'ollama', 'gemini'.")
+        raise ValueError(
+            f"Unknown provider: '{provider_name}'. Supported: 'ollama', 'gemini', 'openai'."
+        )
 
 
 __all__ = [
     "BaseProvider",
     "OllamaProvider",
     "GeminiProvider",
+    "OpenAIProvider",
     "get_provider",
     "ProviderError",
     "ProviderUnavailable",

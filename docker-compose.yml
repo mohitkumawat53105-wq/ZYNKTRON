@@ -28,6 +28,12 @@ services:
       API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_ENABLED: ${GEMINI_ENABLED:-false}
+      # Alternative cloud target: any OpenAI-compatible endpoint.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_ENABLED: ${OPENAI_ENABLED:-false}
+      CLOUD_PROVIDER: ${CLOUD_PROVIDER:-auto}
       STORE_PROMPTS: ${STORE_PROMPTS:-false}
       # Provider/runtime tuning, inherited from .env when present.
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}

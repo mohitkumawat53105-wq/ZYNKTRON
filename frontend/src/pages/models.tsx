@@ -187,9 +187,21 @@ export function ModelsPage() {
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
+              <span>OpenAI-compatible key configured</span>
+              <Badge variant={system?.openai_configured ? 'success' : 'muted'}>
+                {system ? (system.openai_configured ? 'yes' : 'no') : '—'}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
               <span>Cloud generation enabled</span>
-              <Badge variant={system?.gemini_active ? 'success' : 'warning'}>
-                {system ? (system.gemini_active ? 'enabled' : 'disabled') : '—'}
+              <Badge variant={system?.gemini_active || system?.openai_active ? 'success' : 'warning'}>
+                {system ? (system.gemini_active || system.openai_active ? 'enabled' : 'disabled') : '—'}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
+              <span>Active cloud target</span>
+              <Badge variant={system?.cloud_provider ? 'accent' : 'muted'}>
+                {system ? (system.cloud_provider ? system.cloud_provider : 'none') : '—'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
@@ -217,10 +229,16 @@ export function ModelsPage() {
               <span className="text-foreground/65">Gemini</span> is available only when a key exists, cloud routing is
               explicitly enabled, and model metadata is reachable. A key alone does not imply usable quota.
             </p>
+            <p>
+              <span className="text-foreground/65">OpenAI-compatible</span> targets follow the same rule and can point at
+              any <span className="font-mono text-foreground/55">/chat/completions</span> endpoint via{' '}
+              <span className="font-mono text-foreground/55">OPENAI_BASE_URL</span> — OpenAI, OpenRouter, Groq, DeepSeek,
+              Together, or a local vLLM/LM Studio server.
+            </p>
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/15 bg-amber-500/[0.035] px-3 py-2 text-[10.5px] text-amber-200/60">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-              A configured key can still be rejected by Google with 403. RouteLLM keeps such a target disabled
-              instead of routing traffic into a guaranteed failure.
+              A configured key can still be rejected by the provider (403, no credit, wrong model tag). RouteLLM keeps
+              such a target disabled instead of routing traffic into a guaranteed failure.
             </div>
           </CardContent>
         </Card>

@@ -67,6 +67,21 @@ class Settings:
     # Keep cloud routing opt-in so a 403 cannot break automatic local routing.
     GEMINI_ENABLED: bool = _env_bool("GEMINI_ENABLED", False)
 
+    # ── OpenAI-compatible API (cloud LLM — alternative) ─────
+    # Works with OpenAI, OpenRouter, Groq, DeepSeek, Together, Mistral,
+    # or any endpoint that speaks the OpenAI /chat/completions protocol.
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    # Same opt-in rule as Gemini: a key alone must never attract traffic.
+    OPENAI_ENABLED: bool = _env_bool("OPENAI_ENABLED", False)
+
+    # Which cloud target automatic routing prefers when more than one cloud
+    # provider is configured AND enabled: "auto" (default) keeps Gemini first
+    # for backward compatibility, then the OpenAI-compatible endpoint.
+    # Pin explicitly with CLOUD_PROVIDER=gemini or CLOUD_PROVIDER=openai.
+    CLOUD_PROVIDER: str = os.getenv("CLOUD_PROVIDER", "auto")
+
     # ── Application ─────────────────────────────────────────
     API_HOST: str = os.getenv("API_HOST", "127.0.0.1")
     API_PORT: int = _env_int("API_PORT", 8000)
@@ -117,6 +132,59 @@ class Settings:
     def gemini_active(self) -> bool:
         """True only when cloud routing is both configured and explicitly enabled."""
         return self.gemini_available and self.GEMINI_ENABLED
+
+    @property
+    def openai_available(self) -> bool:
+        """True only when an OpenAI-compatible API key is actually configured."""
+        return bool(self.OPENAI_API_KEY and self.OPENAI_API_KEY.strip())
+
+    @property
+    def openai_active(self) -> bool:
+        """True only when the OpenAI-compatible target is configured and enabled."""
+        return self.openai_available and self.OPENAI_ENABLED
+
+    @property
+    def cloud_active(self) -> bool:
+        """True when any cloud provider (Gemini or OpenAI-compatible) is usable."""
+        return self.gemini_active or self.openai_active
+
+    @property
+    def cloud_provider(self) -> str | None:
+        """
+        Provider name automatic routing should use for cloud targets, or None.
+
+        Honours CLOUD_PROVIDER when pinned; "auto" prefers Gemini so existing
+        deployments behave exactly as before, then the OpenAI-compatible one.
+        """
+        choice = (self.CLOUD_PROVIDER or "auto").strip().lower()
+        if choice == "gemini":
+            return "gemini" if self.gemini_active else None
+        if choice == "openai":
+            return "openai" if self.openai_active else None
+        if self.gemini_active:
+            return "gemini"
+        if self.openai_active:
+            return "openai"
+        return None
+
+    @property
+    def cloud_model(self) -> str | None:
+        """Model tag for the active cloud provider, or None when no cloud is active."""
+        provider = self.cloud_provider
+        if provider == "gemini":
+            return self.GEMINI_MODEL
+        if provider == "openai":
+            return self.OPENAI_MODEL
+        return None
+
+    def default_model_for(self, provider: str) -> str:
+        """Default model tag when manual mode omits an explicit model."""
+        provider = provider.strip().lower()
+        if provider == "gemini":
+            return self.GEMINI_MODEL
+        if provider == "openai":
+            return self.OPENAI_MODEL
+        return self.OLLAMA_MODEL
 
     @property
     def cors_origins(self) -> list[str]:

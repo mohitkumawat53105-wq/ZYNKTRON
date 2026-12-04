@@ -185,7 +185,7 @@ export function HistoryPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All providers</SelectItem>
-                  {(providers.length ? providers : ['ollama', 'gemini']).map((value) => (
+                  {(providers.length ? providers : ['ollama', 'gemini', 'openai']).map((value) => (
                     <SelectItem key={value} value={value}>
                       {titleCase(value)}
                     </SelectItem>

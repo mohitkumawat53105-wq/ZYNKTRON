@@ -17,7 +17,7 @@ class TestRoutingEngine:
     def test_automatic_routing_coding(self):
         decision, fallback = self.router.decide(TaskCategory.CODING, mode=RoutingMode.AUTO)
         assert decision.is_automatic is True
-        assert decision.provider in ("ollama", "gemini")
+        assert decision.provider in ("ollama", "gemini", "openai")
         assert "coding" in decision.reason.lower()
         assert fallback is None or (fallback.provider, fallback.model) != (decision.provider, decision.model)
 
@@ -30,12 +30,12 @@ class TestRoutingEngine:
     def test_inactive_cloud_is_never_used_as_fallback(self):
         from app.config import settings
 
-        if settings.gemini_active:
-            pytest.skip("Gemini is active in this environment")
+        if settings.cloud_active:
+            pytest.skip("A cloud provider is active in this environment")
 
         for category in TaskCategory:
             _, fallback = self.router.decide(category, mode=RoutingMode.AUTO)
-            assert fallback is None or fallback.provider != "gemini"
+            assert fallback is None or fallback.provider not in ("gemini", "openai")
 
     def test_manual_override(self):
         decision, fallback = self.router.decide(

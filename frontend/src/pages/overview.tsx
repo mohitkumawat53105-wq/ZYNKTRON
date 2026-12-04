@@ -372,9 +372,16 @@ export function OverviewPage() {
             <div>
               <div className="text-[11.5px] font-medium text-foreground/70">Cloud routing</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
-                Gemini key {system.gemini_configured ? 'configured' : 'missing'} · cloud{' '}
-                <span className="font-mono text-foreground/55">{system.gemini_active ? 'enabled' : 'disabled'}</span>.
-                Failures never silently reroute into an unusable provider.
+                {system.cloud_provider
+                  ? `Active target: ${system.cloud_provider}`
+                  : `Gemini key ${system.gemini_configured ? 'configured' : 'missing'} · OpenAI-compatible key ${
+                      system.openai_configured ? 'configured' : 'missing'
+                    }`}
+                {' · cloud '}
+                <span className="font-mono text-foreground/55">
+                  {system.cloud_provider ? 'enabled' : 'disabled'}
+                </span>
+                . Failures never silently reroute into an unusable provider.
               </div>
             </div>
           </div>
