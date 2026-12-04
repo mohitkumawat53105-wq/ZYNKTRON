@@ -68,7 +68,7 @@ export function OverviewPage() {
   return (
     <div className="space-y-8">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-b from-brand/[0.06] via-brand/[0.015] to-transparent px-6 py-12 text-center shadow-card sm:py-16">
+      <section className="relative overflow-hidden rounded-[28px] border border-foreground/[0.06] bg-gradient-to-b from-brand/[0.06] via-brand/[0.015] to-transparent px-6 py-12 text-center shadow-card sm:py-16">
         <div className="dot-grid dot-grid-mask pointer-events-none absolute inset-0 opacity-40" />
         <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-[560px] -translate-x-1/2 rounded-full bg-brand/[0.07] blur-[90px]" />
 
@@ -391,7 +391,7 @@ export function OverviewPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/[0.06] bg-white px-4 py-3 shadow-card">
         <div className="flex items-center gap-2 text-[11.5px] text-foreground/50">
           <StatusDot ok={isConnected} />
           {isConnected ? 'Provider registry reachable' : 'Checking the provider registry…'}

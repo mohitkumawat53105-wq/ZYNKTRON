@@ -15,7 +15,7 @@ export function StatCard({ label, value, hint, icon: Icon, accent, className }: 
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-2xl bg-white p-4 shadow-card transition-shadow hover:shadow-float',
+        'group relative overflow-hidden rounded-2xl border border-foreground/[0.06] bg-white p-4 shadow-card transition-shadow hover:shadow-float',
         accent && 'bg-brand/[0.05]',
         className,
       )}

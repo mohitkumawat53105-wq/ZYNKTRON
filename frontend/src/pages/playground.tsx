@@ -415,7 +415,7 @@ export function PlaygroundPage() {
         </aside>
 
         {/* ── Playground surface ────────────────────────── */}
-        <section className="relative flex min-h-[calc(100vh-150px)] flex-col overflow-hidden rounded-[24px] bg-white shadow-card">
+        <section className="relative flex min-h-[calc(100vh-150px)] flex-col overflow-hidden rounded-[24px] border border-foreground/[0.06] bg-white shadow-card">
           <div className="dot-grid dot-grid-mask pointer-events-none absolute inset-0 opacity-25" />
 
           <div className="relative flex items-center justify-between border-b border-foreground/[0.06] px-4 py-2.5">

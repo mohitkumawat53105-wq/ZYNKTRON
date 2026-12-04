@@ -73,7 +73,7 @@ export function AppShell() {
       </div>
 
       <header className="sticky top-3 z-40 px-3 sm:px-4 lg:px-6">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col overflow-hidden rounded-[26px] bg-white/90 shadow-[0_4px_24px_-6px_rgba(35,48,40,0.14),0_1px_2px_rgba(35,48,40,0.05)] backdrop-blur-xl lg:rounded-full">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col overflow-hidden rounded-[26px] border border-foreground/[0.06] bg-white/90 shadow-[0_4px_24px_-6px_rgba(35,48,40,0.14),0_1px_2px_rgba(35,48,40,0.05)] backdrop-blur-xl lg:rounded-full">
           <div className="flex h-14 items-center gap-4 px-4 lg:px-5">
             <Link to="/" className="shrink-0" aria-label="RouteLLM home">
               <Brand />
@@ -121,7 +121,7 @@ export function AppShell() {
       </main>
 
       <footer className="mx-auto w-full max-w-[1440px] px-4 pb-6 lg:px-6">
-        <div className="flex flex-col gap-2 rounded-[24px] bg-white px-5 py-5 text-[10.5px] text-foreground/55 shadow-card sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 rounded-[24px] border border-foreground/[0.06] bg-white px-5 py-5 text-[10.5px] text-foreground/55 shadow-card sm:flex-row sm:items-center sm:justify-between">
           <span>
             RouteLLM · local-first model routing ·{' '}
             <span className="font-mono text-foreground/65">{API_BASE_URL}</span>
