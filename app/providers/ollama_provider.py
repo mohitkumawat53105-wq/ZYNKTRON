@@ -150,6 +150,17 @@ class OllamaProvider(BaseProvider):
         if not generated_text and data.get("thinking"):
             generated_text = data.get("thinking")
 
+        # Empty answer = failed generation (e.g. token budget exhausted with
+        # done_reason="length"), never a silent success.
+        if not str(generated_text).strip():
+            done_reason = data.get("done_reason") or "unknown"
+            raise ProviderUnavailable(
+                f"Ollama model '{self._model}' returned an empty answer "
+                f"(done_reason={done_reason}). Increase max_tokens or check "
+                "the model's thinking budget.",
+                provider=self.name,
+            )
+
         prompt_eval_count = data.get("prompt_eval_count")
         eval_count = data.get("eval_count")
 

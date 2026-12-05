@@ -171,8 +171,18 @@ class GeminiProvider(BaseProvider):
             input_tokens = getattr(response.usage_metadata, "prompt_token_count", None)
             output_tokens = getattr(response.usage_metadata, "candidates_token_count", None)
 
+        # Empty answer = failed generation (e.g. MAX_TOKENS hit before any
+        # candidate text), never a silent success.
+        answer_text = response.text or ""
+        if not answer_text.strip():
+            raise ProviderUnavailable(
+                f"Gemini model '{self._model}' returned an empty answer. "
+                "Increase max_tokens or check for a MAX_TOKENS finish reason.",
+                provider=self.name,
+            )
+
         return ProviderResponse(
-            text=response.text or "",
+            text=answer_text,
             provider=self.name,
             model=self._model,
             input_tokens=input_tokens,

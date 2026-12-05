@@ -190,12 +190,36 @@ class OpenAIProvider(BaseProvider):
 
         try:
             data = response.json()
-            text = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ProviderUnavailable(
                 f"Unexpected response shape from {self._base_url}: {exc}",
                 provider=self.name,
             ) from exc
+
+        # An empty answer is a failed generation, not a success. Reasoning
+        # models (e.g. GLM on NVIDIA NIM) can spend the entire max_tokens
+        # budget on reasoning_content and return finish_reason="length" with
+        # no answer text — reporting that as success would hand the user an
+        # empty answer and inflate quality metrics. ProviderUnavailable is
+        # fallback-eligible, so the same request gets one try on a target
+        # that can answer within the budget.
+        if not text.strip():
+            finish_reason = choice.get("finish_reason") or "unknown"
+            if finish_reason == "length":
+                raise ProviderUnavailable(
+                    f"Model '{self._model}' produced no answer text: the "
+                    f"max_tokens={max_tokens} budget was exhausted during "
+                    "reasoning (finish_reason=length). Increase max_tokens "
+                    "or route to a non-reasoning model.",
+                    provider=self.name,
+                )
+            raise ProviderUnavailable(
+                f"Model '{self._model}' returned an empty answer "
+                f"(finish_reason={finish_reason}).",
+                provider=self.name,
+            )
 
         usage = data.get("usage") or {}
         return ProviderResponse(
