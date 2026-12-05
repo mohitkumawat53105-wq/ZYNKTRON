@@ -50,3 +50,6 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Local tunnel binary (downloaded, not vendored)
+/tools/
