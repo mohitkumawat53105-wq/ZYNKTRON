@@ -39,11 +39,57 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# API auth is registered first so it becomes the inner layer: CORS below is
-# added afterwards and therefore stays outermost, answering OPTIONS preflights
-# without them ever hitting the token check. No-op while API_AUTH_TOKEN is
-# empty (the local default).
+# ── Built React UI (optional, same origin) ─────────────────────
+# When frontend/dist exists (`npm run build`), the API also serves the
+# dashboard: one process, one port, one origin. That is what lets the site open
+# on any device — phones call relative URLs like /route, so there is no
+# hardcoded host and no CORS preflight.
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+UI_SHELL = FRONTEND_DIST / "index.html"
+UI_AVAILABLE = UI_SHELL.is_file()
+
+# Frontend routes. Several of these (/models, /history, /analytics,
+# /experiments) share their path with a real API endpoint, so the request's
+# Accept header decides who answers: a browser address-bar load or refresh
+# sends Accept: text/html and must receive the app shell, while JSON clients
+# (the React bundle, curl, the Streamlit dashboard) keep hitting the API.
+_SPA_ROUTES = frozenset(
+    {"/", "/overview", "/playground", "/models", "/analytics", "/history", "/experiments", "/architecture"}
+)
+
+
+class SpaHtmlMiddleware:
+    """
+    Answer HTML-preferred GETs to UI routes with the built app shell.
+
+    Without this, refreshing /history in a browser would render raw JSON,
+    because the API route of the same name is registered first and wins.
+    Registered between CORS and ApiAuthMiddleware: CORS still answers
+    preflights, and the static shell stays reachable without a bearer token
+    (a browser cannot attach one to a navigation) while every API call the
+    shell makes afterwards is still token-checked.
+    """
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope.get("type") == "http" and scope.get("method") == "GET":
+            path = scope.get("path", "").rstrip("/") or "/"
+            accept = b" ".join(
+                value for key, value in scope.get("headers", ()) if key == b"accept"
+            ).decode("latin-1", "replace")
+            if path in _SPA_ROUTES and "text/html" in accept:
+                await FileResponse(UI_SHELL)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+# Middleware order matters: user middleware is stacked with the last
+# add_middleware outermost, so this sequence yields CORS -> SpaHtml -> auth.
 app.add_middleware(ApiAuthMiddleware)
+if UI_AVAILABLE:
+    app.add_middleware(SpaHtmlMiddleware)
 
 # Allow the local React dev server and Streamlit to call the API.
 # Keep this explicit rather than a wildcard so browser credential rules and
@@ -60,15 +106,7 @@ app.add_middleware(
 app.include_router(router)
 
 
-# ── Built React UI (optional, same origin) ─────────────────────
-# When frontend/dist exists (`npm run build`), the API also serves the
-# dashboard: one process, one port, one origin. That is what lets the site open
-# on any device — phones call relative URLs like /route, so there is no
-# hardcoded host and no CORS preflight. Registered after the API router so
-# /route, /models, /analytics, ... always win over the SPA fallback.
-FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-
-if (FRONTEND_DIST / "index.html").is_file():
+if UI_AVAILABLE:
     assets_dir = FRONTEND_DIST / "assets"
     if assets_dir.is_dir():
         app.mount("/assets", StaticFiles(directory=assets_dir), name="ui-assets")

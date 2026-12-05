@@ -6,6 +6,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+from app.main import UI_AVAILABLE
 from app.schemas import ProviderResponse, RequestStatus
 
 
@@ -224,4 +227,35 @@ class TestEnrichedApiContract:
         assert "error_breakdown" in data
         assert "total_input_tokens" in data
         assert "total_output_tokens" in data
+
+
+@pytest.mark.skipif(not UI_AVAILABLE, reason="frontend/dist is not built")
+class TestUiShellServing:
+    """
+    The built UI and the API share paths (/models, /history, /analytics,
+    /experiments). The Accept header decides who answers: a browser
+    navigation or refresh asks for text/html and must receive the app shell,
+    while JSON clients keep receiving API responses on the same path.
+    """
+
+    def test_browser_navigation_gets_the_app_shell(self, client):
+        browser_accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        for path in ("/history", "/models", "/analytics", "/experiments", "/playground"):
+            response = client.get(path, headers={"Accept": browser_accept})
+            assert response.status_code == 200, path
+            assert response.headers["content-type"].startswith("text/html"), path
+            assert '<div id="root">' in response.text, path
+
+    def test_json_client_still_receives_api_data(self, client):
+        response = client.get("/history", headers={"Accept": "application/json"})
+        assert response.status_code == 200
+        payload = response.json()
+        assert "records" in payload and "total" in payload
+
+    def test_default_accept_header_still_reaches_the_api(self, client):
+        # httpx (and curl, and the Streamlit dashboard) send Accept: */*,
+        # which must never be mistaken for a browser page load.
+        response = client.get("/models", headers={"Accept": "*/*"})
+        assert response.status_code == 200
+        assert "models" in response.json()
 
