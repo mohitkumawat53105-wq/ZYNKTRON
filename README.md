@@ -224,6 +224,23 @@ UI Dashboard: `http://localhost:5173`
 ```
 Legacy dashboard: `http://localhost:8501`
 
+### Step 7: Serve as a Website (any device)
+`npm run build` writes `frontend/dist`, and FastAPI then serves the UI **and** the API from one process — one port, one origin, no CORS:
+
+```powershell
+cd frontend; npm.cmd run build; cd ..
+.venv\Scripts\uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+- Same network: open `http://<PC-IP>:8000` (e.g. `http://192.168.1.8:8000`) from a phone or laptop.
+- Public internet (no account needed): put a Cloudflare quick tunnel in front of it:
+  ```powershell
+  cloudflared tunnel --url http://localhost:8000
+  ```
+  Share the printed `https://….trycloudflare.com` URL. The URL changes when the tunnel restarts.
+- Deep links and refresh work on any path (`/playground`, `/history`, …): the SPA fallback returns `index.html` for unknown paths, while API routes such as `/route` and `/models` always win.
+- Provider keys stay in `.env` on the server; the browser bundle is built with a same-origin API base (`VITE_API_BASE_URL` unset) and never contains secrets.
+
 ---
 
 ## 6. Mandatory Experimental Evaluation Results

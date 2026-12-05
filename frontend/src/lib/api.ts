@@ -5,8 +5,26 @@
  * The browser never receives or stores secrets.
  */
 
+/**
+ * Base URL for API calls.
+ *
+ * - Dev server (npm run dev): defaults to the local API on 127.0.0.1:8000.
+ * - Production build (npm run build): defaults to "" so every call is
+ *   same-origin — the FastAPI app serves the built UI, which is what makes the
+ *   deployed site work from any device without CORS or a hardcoded host.
+ * - The Docker/nginx profile overrides this with VITE_API_BASE_URL=/api.
+ */
 export const API_BASE_URL: string =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://127.0.0.1:8000'
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ??
+  (import.meta.env.PROD ? '' : 'http://127.0.0.1:8000')
+
+/**
+ * Human-readable API origin for tooltips, footers and error messages.
+ * Same-origin builds have an empty API_BASE_URL, so fall back to the page's
+ * own origin — that is the host the browser is actually talking to.
+ */
+export const API_ORIGIN: string =
+  API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '')
 
 /**
  * Optional bearer token for local development against a token-protected API
@@ -262,7 +280,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     })
   } catch (error) {
     throw new ApiError(
-      `Cannot reach the RouteLLM API at ${API_BASE_URL}. Is the backend running?`,
+      `Cannot reach the RouteLLM API at ${API_ORIGIN}. Is the backend running?`,
       0,
       error instanceof Error ? error.message : String(error),
     )

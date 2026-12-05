@@ -8,7 +8,7 @@ import { StatusDot } from '@/components/common/status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { fetchModels, fetchSystemInfo, type ModelInfo } from '@/lib/api'
+import { API_ORIGIN, fetchModels, fetchSystemInfo, type ModelInfo } from '@/lib/api'
 import { formatDateTime, formatNumber, titleCase } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -250,7 +250,7 @@ export function ModelsPage() {
         </Link>
         <span>·</span>
         <a
-          href={`${import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'}/docs`}
+          href={`${API_ORIGIN}/docs`}
           target="_blank"
           rel="noreferrer"
           className="text-foreground/55 underline-offset-4 hover:text-foreground hover:underline"

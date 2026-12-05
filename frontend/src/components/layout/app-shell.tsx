@@ -15,7 +15,7 @@ import { Brand } from '@/components/common/brand'
 import { LoadingState } from '@/components/common/states'
 import { StatusDot } from '@/components/common/status'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { API_BASE_URL, fetchHealth } from '@/lib/api'
+import { API_ORIGIN, fetchHealth } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -92,7 +92,7 @@ export function AppShell() {
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <span className="font-mono">{API_BASE_URL}</span>
+                  <span className="font-mono">{API_ORIGIN}</span>
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -115,7 +115,7 @@ export function AppShell() {
         <div className="flex flex-col gap-2 rounded-[24px] border border-foreground/[0.06] bg-white px-5 py-5 text-[10.5px] text-foreground/55 shadow-card sm:flex-row sm:items-center sm:justify-between">
           <span>
             <span className="font-medium text-brand">RouteLLM</span> · local-first model routing ·{' '}
-            <span className="font-mono text-foreground/65">{API_BASE_URL}</span>
+            <span className="font-mono text-foreground/65">{API_ORIGIN}</span>
           </span>
           <span>All metrics are read directly from the API and SQLite store. Nothing is fabricated.</span>
         </div>

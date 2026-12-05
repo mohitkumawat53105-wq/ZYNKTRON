@@ -24,7 +24,7 @@ import { StatusDot } from '@/components/common/status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { API_BASE_URL, fetchModels, fetchSystemInfo } from '@/lib/api'
+import { API_BASE_URL, API_ORIGIN, fetchModels, fetchSystemInfo } from '@/lib/api'
 import { formatNumber, titleCase } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -293,7 +293,7 @@ export function ArchitecturePage() {
               </div>
               <div className="flex items-start gap-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
                 <TriangleAlert className="mt-0.5 size-3 shrink-0 text-amber-600/50" />
-                Provider keys are read only by the backend. The React bundle uses {API_BASE_URL} and never sees
+                Provider keys are read only by the backend. The React bundle uses {API_ORIGIN} and never sees
                 credentials.
               </div>
               {!system.distinct_fallback_configured && (
