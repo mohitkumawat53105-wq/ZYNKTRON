@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
-  ArrowUpRight,
   Boxes,
   FlaskConical,
   LayoutDashboard,
@@ -15,14 +14,13 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Brand } from '@/components/common/brand'
 import { LoadingState } from '@/components/common/states'
 import { StatusDot } from '@/components/common/status'
-import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { API_BASE_URL, fetchHealth } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/playground', label: 'Playground', icon: Sparkles },
+  { to: '/overview', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/models', label: 'Models', icon: Boxes },
   { to: '/analytics', label: 'Analytics', icon: Activity },
   { to: '/history', label: 'History', icon: ScrollText },
@@ -75,7 +73,7 @@ export function AppShell() {
       <header className="sticky top-3 z-40 px-3 sm:px-4 lg:px-6">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col overflow-hidden rounded-[26px] border border-foreground/[0.06] bg-white/90 shadow-[0_4px_24px_-6px_rgba(35,48,40,0.14),0_1px_2px_rgba(35,48,40,0.05)] backdrop-blur-xl lg:rounded-full">
           <div className="flex h-14 items-center gap-4 px-4 lg:px-5">
-            <Link to="/" className="shrink-0" aria-label="RouteLLM home">
+            <Link to="/playground" className="shrink-0" aria-label="RouteLLM home">
               <Brand />
             </Link>
 
@@ -97,13 +95,6 @@ export function AppShell() {
                   <span className="font-mono">{API_BASE_URL}</span>
                 </TooltipContent>
               </Tooltip>
-
-              <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
-                <a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">
-                  API Platform
-                  <ArrowUpRight className="size-3.5" />
-                </a>
-              </Button>
             </div>
           </div>
 

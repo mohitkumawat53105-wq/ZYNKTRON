@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { Toaster } from 'sonner'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/app-shell'
 
@@ -28,7 +28,10 @@ export default function App() {
     <>
       <Routes>
         <Route element={<AppShell />}>
-          <Route index element={<OverviewPage />} />
+          {/* Playground is the default landing page; "/" redirects there so a
+              browser refresh or a shared root URL opens the Playground. */}
+          <Route index element={<Navigate to="/playground" replace />} />
+          <Route path="overview" element={<OverviewPage />} />
           <Route path="playground" element={<PlaygroundPage />} />
           <Route path="models" element={<ModelsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />

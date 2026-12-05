@@ -14,7 +14,7 @@ export function NotFoundPage() {
             The page you requested is not part of the RouteLLM dashboard.
           </p>
           <Button asChild className="mt-6">
-            <Link to="/">Back to overview</Link>
+            <Link to="/overview">Back to overview</Link>
           </Button>
         </CardContent>
       </Card>
