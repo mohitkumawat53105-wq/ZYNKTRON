@@ -8,17 +8,23 @@ export function LogoMark({ className }: { className?: string }) {
       aria-hidden="true"
       className={cn('size-7', className)}
     >
-      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="9.25" stroke="rgba(0,0,0,0.12)" />
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="9.25" fill="#314C3B" />
       <path
         d="M8.5 21.5V10.5h5.2a3.4 3.4 0 0 1 0 6.8h-3.4"
-        stroke="#314C3B"
+        stroke="#FFFFFF"
         strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M14.6 18.1 19 21.5" stroke="#314C3B" strokeWidth="2.1" strokeLinecap="round" />
-      <circle cx="23" cy="11" r="2.2" stroke="rgba(0,0,0,0.45)" strokeWidth="1.4" />
-      <path d="M23 13.6v4.3" stroke="rgba(0,0,0,0.25)" strokeWidth="1.4" strokeLinecap="round" strokeDasharray="1.5 2.5" />
+      <path d="M14.6 18.1 19 21.5" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" />
+      <circle cx="23" cy="11" r="2.2" stroke="rgba(255,255,255,0.75)" strokeWidth="1.4" />
+      <path
+        d="M23 13.6v4.3"
+        stroke="rgba(255,255,255,0.5)"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeDasharray="1.5 2.5"
+      />
     </svg>
   )
 }
