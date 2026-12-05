@@ -228,18 +228,56 @@ Legacy dashboard: `http://localhost:8501`
 `npm run build` writes `frontend/dist`, and FastAPI then serves the UI **and** the API from one process — one port, one origin, no CORS:
 
 ```powershell
+.\start-website.ps1          # builds if needed, starts Ollama + API + a public tunnel, prints URLs
+.\start-website.ps1 -NoTunnel  # local + LAN only
+.\start-website.ps1 -Stop      # stop the API and tunnel
+```
+
+The script does the same as running the pieces by hand:
+
+```powershell
 cd frontend; npm.cmd run build; cd ..
 .venv\Scripts\uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 - Same network: open `http://<PC-IP>:8000` (e.g. `http://192.168.1.8:8000`) from a phone or laptop.
-- Public internet (no account needed): put a Cloudflare quick tunnel in front of it:
-  ```powershell
-  cloudflared tunnel --url http://localhost:8000
-  ```
-  Share the printed `https://….trycloudflare.com` URL. The URL changes when the tunnel restarts.
-- Deep links and refresh work on any path (`/playground`, `/history`, …): the SPA fallback returns `index.html` for unknown paths, while API routes such as `/route` and `/models` always win.
+- Public internet: the launcher prints a tunnel URL — free Cloudflare quick tunnel by default (**changes on every run**), or a **permanent** one when `NGROK_AUTHTOKEN` + `NGROK_DOMAIN` are set in `.env` (Step 8A).
+- Deep links and refresh work on any path (`/playground`, `/history`, …): an `Accept`-based middleware returns `index.html` for browser navigations to UI paths, while JSON clients (`Accept: application/json` or `*/*`) always reach the API endpoints of the same name.
 - Provider keys stay in `.env` on the server; the browser bundle is built with a same-origin API base (`VITE_API_BASE_URL` unset) and never contains secrets.
+
+### Step 8: Permanent URL + always-on cloud instance
+
+Two links, two behaviors — same app:
+
+| | Local (this PC) | Cloud (Render) |
+|---|---|---|
+| Run when | PC on | always (free tier sleeps when idle, wakes in ~1 min) |
+| Local model (Ollama) | ✅ yes | ❌ no GPU — falls back to NIM automatically |
+| Cloud model (NVIDIA NIM) | ✅ yes | ✅ yes |
+| URL | `http://<PC-IP>:8000` + tunnel | permanent `https://…onrender.com` |
+| History data | full, persistent | resets on redeploy (ephemeral disk) |
+
+**8A — Permanent public URL on your PC (free, 2 min):**
+1. Sign up at <https://dashboard.ngrok.com> (free plan: one static dev domain + monthly traffic caps).
+2. Copy **Your Authtoken**, and under **Domains → New +** claim your free dev domain (e.g. `my-routellm.ngrok-free.app`).
+3. Put both in your git-ignored `.env`:
+   ```powershell
+   NGROK_AUTHTOKEN=2abc...      # Your Authtoken
+   NGROK_DOMAIN=my-routellm.ngrok-free.app
+   ```
+4. Run `.\start-website.ps1` — it prints the **same URL every time**. (Delete the two lines to fall back to the rotating quick tunnel.)
+
+**8B — Always-on cloud instance (free, works when your PC is off):**
+1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/RouteLLM.git && git push -u origin main` (auth via `gh auth login` or a PAT).
+2. Render dashboard → **New → Blueprint** → select the repo. Render reads `render.yaml`.
+3. When prompted, paste `OPENAI_API_KEY` (your `nvapi-…` NIM key). Deploy (~5 min: builds the Docker image, including the UI).
+4. You get a permanent `https://routellm-*.onrender.com` URL. Set `OPENAI_ENABLED=true`, `CLOUD_PROVIDER=openai` come from the blueprint — nothing else to configure.
+
+Notes for 8B:
+- The cloud instance has no Ollama, so the Models page honestly shows the local target as unavailable; general/summarization prompts whose primary target is local **automatically retry on NIM** (bounded fallback, `app/router/fallback.py`).
+- Free Render sleeps after 15 min without traffic (cold wake ≈ 1 min). Keep it warm with a free ping every 10 minutes (e.g. <https://cron-job.org>) hitting `/health`.
+- The URL is public: anyone who has it can spend your NIM quota (keys stay server-side either way). Keep the link unlisted and set a spend limit on the NIM key.
+- The Docker image is self-contained (`docker build -t routellm . && docker run -p 8000:8000 routellm` works anywhere: LAN box, VPS, Oracle always-free VM).
 
 ---
 

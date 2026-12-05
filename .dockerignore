@@ -1,5 +1,6 @@
 # Build context is the repository root (API image).
 .git/
+.github/
 .gitignore
 .venv/
 venv/
@@ -16,6 +17,10 @@ node_modules/
 frontend/node_modules/
 frontend/dist/
 dashboard/
+tests/
+docs/
+# Local tunnel binaries (~90 MB) — downloaded on demand by start-website.ps1.
+tools/
 data/*.db
 data/*.db-wal
 data/*.db-shm

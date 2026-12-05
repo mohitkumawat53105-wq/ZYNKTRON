@@ -1,0 +1,40 @@
+# RouteLLM — Render blueprint for the always-on cloud instance.
+#
+# One-time setup (README "Step 8 — Always-on cloud instance"):
+#   1. Push this repository to GitHub.
+#   2. Render dashboard -> New -> Blueprint -> select the repo (reads this file).
+#   3. When prompted, set OPENAI_API_KEY to your NVIDIA NIM key (nvapi-...).
+#   4. Deploy. The service gets a permanent https://routellm-*.onrender.com URL.
+#
+# This instance is cloud-only: there is no GPU/Ollama in the cloud, so the
+# local target shows as unavailable and prompts whose primary target is local
+# fall back to the cloud model automatically (bounded fallback in
+# app/router/fallback.py). Request history lives on Render's ephemeral disk
+# and resets on each redeploy — the local instance keeps the full history.
+services:
+  - type: web
+    name: routellm-cloud
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      # NVIDIA NIM (OpenAI-compatible). sync:false -> you paste it in the
+      # Render dashboard, and it is never committed to the repo.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://integrate.api.nvidia.com/v1
+      - key: OPENAI_MODEL
+        value: z-ai/glm-5.3-flash
+      - key: OPENAI_ENABLED
+        value: "true"
+      # Which cloud target auto-routing uses; Gemini stays off (403 quota).
+      - key: CLOUD_PROVIDER
+        value: openai
+      - key: GEMINI_ENABLED
+        value: "false"
+      # Privacy: prompt text is not persisted (metadata-only history).
+      - key: STORE_PROMPTS
+        value: "false"
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "120"
