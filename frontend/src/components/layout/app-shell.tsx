@@ -42,7 +42,7 @@ function NavLinks({ compact = false }: { compact?: boolean }) {
             cn(
               'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-[7px] text-[11.5px] font-medium transition-all',
               isActive
-                ? 'bg-white text-foreground shadow-[0_1px_3px_rgba(35,48,40,0.14)]'
+                ? 'bg-brand text-white shadow-[0_2px_10px_-3px_rgba(49,76,59,0.55)]'
                 : 'text-foreground/55 hover:bg-white/60 hover:text-foreground',
             )
           }
@@ -123,7 +123,7 @@ export function AppShell() {
       <footer className="mx-auto w-full max-w-[1440px] px-4 pb-6 lg:px-6">
         <div className="flex flex-col gap-2 rounded-[24px] border border-foreground/[0.06] bg-white px-5 py-5 text-[10.5px] text-foreground/55 shadow-card sm:flex-row sm:items-center sm:justify-between">
           <span>
-            RouteLLM · local-first model routing ·{' '}
+            <span className="font-medium text-brand">RouteLLM</span> · local-first model routing ·{' '}
             <span className="font-mono text-foreground/65">{API_BASE_URL}</span>
           </span>
           <span>All metrics are read directly from the API and SQLite store. Nothing is fabricated.</span>

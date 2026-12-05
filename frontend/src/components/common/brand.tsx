@@ -29,7 +29,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       <LogoMark />
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-[14.5px] font-semibold tracking-tight text-foreground">RouteLLM</span>
+          <span className="text-[14.5px] font-semibold tracking-tight text-brand">RouteLLM</span>
           <span className="mt-1 text-[9.5px] uppercase tracking-[0.18em] text-foreground/45">Model Router</span>
         </span>
       )}
