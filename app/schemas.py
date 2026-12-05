@@ -42,12 +42,29 @@ class RequestStatus(str, enum.Enum):
 # ── Internal data transfer objects ──────────────────────────
 
 
+class PromptDimensions(BaseModel):
+    """
+    Multi-dimensional prompt analysis (beyond a single category label).
+
+    Derived deterministically from the prompt text and the predicted
+    category by app.classifiers.dimensions.analyze_prompt, so every
+    classifier (rule-based and ML) reports the same dimensions.
+    """
+    complexity: str = "low"                   # "low" | "medium" | "high"
+    reasoning_required: bool = False
+    coding_required: bool = False
+    context_length: str = "short"             # "short" | "medium" | "long"
+    required_accuracy: str = "medium"         # "low" | "medium" | "high"
+    estimated_tokens: int = 0                 # chars / 4 heuristic
+
+
 class ClassificationResult(BaseModel):
     """Output from any classifier (rule-based or ML)."""
     category: TaskCategory
     confidence: float | None = None          # 0.0–1.0; None for rule-based
     rationale: str = ""                       # Human-readable explanation
     classifier_version: str = "rule_v1"      # e.g. "rule_v1", "ml_logreg_v1"
+    dimensions: PromptDimensions | None = None  # filled in by the orchestrator
 
 
 class RouteDecision(BaseModel):
@@ -143,6 +160,13 @@ class RouteResponse(BaseModel):
     temperature: float = 0.2
     max_tokens: int = 512
     top_p: float = 0.9
+    # ── Decision-engine observability ──────────────────────
+    dimensions: PromptDimensions | None = None
+    escalation_used: bool = False             # quality-gate retry on a stronger model
+    routing_overhead_ms: float | None = None  # time the router itself spent (classify + decide)
+    # Expenditure at published list prices; None when tokens or prices are unknown.
+    cost_usd: float | None = None             # actual: provider-reported tokens
+    estimated_cost_usd: float | None = None   # pre-generation upper-bound estimate
 
 
 class ModelInfo(BaseModel):
@@ -249,6 +273,25 @@ class AnalyticsResponse(BaseModel):
     total_output_tokens: int = 0
     last_request_at: str | None = None
     days: int = 30
+    # ── Expenditure at published list prices ───────────────
+    # "actual" uses provider-reported tokens; "estimated" uses a
+    # pre-generation upper bound. The baseline reprices the SAME tokens at
+    # the strongest configured target, so savings = what an always-strong
+    # policy would have spent minus what routing actually spent. Values are
+    # None when no row could be priced; pricing_complete=False means some
+    # rows lacked token counts or a known price.
+    actual_spend_usd: float | None = None
+    estimated_spend_usd: float | None = None
+    baseline_spend_usd: float | None = None
+    savings_usd: float | None = None
+    savings_pct: float | None = None
+    spend_by_model: dict[str, float] = Field(default_factory=dict)
+    pricing_complete: bool = True
+    unpriced_requests: int = 0
+    # ── Router overhead and escalation ─────────────────────
+    router_avg_overhead_ms: float | None = None  # classify + decide, measured
+    escalation_count: int = 0
+    escalation_rate: float = 0.0
 
 
 class SystemInfoResponse(BaseModel):
@@ -299,6 +342,7 @@ class ExperimentsResponse(BaseModel):
     """GET /experiments — real report files, never fabricated values."""
     classification: ExperimentFile
     routing: ExperimentFile
+    strategy: ExperimentFile
     dataset_size: int | None = None
 
 

@@ -122,6 +122,23 @@ class Settings:
     DEFAULT_CLASSIFIER: str = os.getenv("DEFAULT_CLASSIFIER", "rule_based")
     ML_MODEL_PATH: str = os.getenv("ML_MODEL_PATH", str(_PROJECT_ROOT / "models" / "classifier.joblib"))
 
+    # ── Decision engine (multi-dimensional routing) ─────────
+    # When classifier confidence falls below this threshold the router
+    # ignores cost and picks the strongest configured target instead
+    # ("confidence-based fallback"). Set to 0 to disable.
+    CONFIDENCE_ESCALATION_THRESHOLD: float = _env_float("CONFIDENCE_ESCALATION_THRESHOLD", 0.55)
+    # When a successful answer scores below QUALITY_ESCALATION_MIN_SCORE on
+    # the shared 1-5 heuristic, retry once on a stronger distinct target
+    # ("escalation on inadequate answers"). Bounded to one retry total.
+    QUALITY_ESCALATION_ENABLED: bool = _env_bool("QUALITY_ESCALATION_ENABLED", True)
+    QUALITY_ESCALATION_MIN_SCORE: int = _env_int("QUALITY_ESCALATION_MIN_SCORE", 3)
+    # Give local targets a score bonus on low-complexity requests so easy
+    # traffic stays on hardware you own (privacy, offline, no quota).
+    # Disable to let pure cost/latency economics decide every request.
+    LOCAL_PREFERENCE_LOW_COMPLEXITY: bool = _env_bool("LOCAL_PREFERENCE_LOW_COMPLEXITY", True)
+    # How long a provider reachability probe stays valid (seconds).
+    AVAILABILITY_CACHE_SECONDS: int = _env_int("AVAILABILITY_CACHE_SECONDS", 60)
+
     # ── Derived helpers ─────────────────────────────────────
     @property
     def gemini_available(self) -> bool:

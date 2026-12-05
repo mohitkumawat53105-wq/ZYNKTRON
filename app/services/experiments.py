@@ -69,5 +69,6 @@ def load_experiments() -> ExperimentsResponse:
             "classification", "experiment1_classification_report.json"
         ),
         routing=_load_report("routing", "experiment2_routing_report.json"),
+        strategy=_load_report("strategy", "experiment3_strategy_benchmark.json"),
         dataset_size=_dataset_size(),
     )

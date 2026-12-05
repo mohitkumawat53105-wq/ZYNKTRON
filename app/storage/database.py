@@ -107,6 +107,12 @@ class DatabaseRepository:
             "output_tokens": "INTEGER",
             "classification_confidence": "REAL",
             "prompt": "TEXT",
+            # Decision-engine observability + list-price cost accounting.
+            "cost_usd": "REAL",
+            "estimated_cost_usd": "REAL",
+            "baseline_cost_usd": "REAL",
+            "routing_overhead_ms": "REAL",
+            "escalation_used": "INTEGER",
         }
         for column, sql_type in additions.items():
             if column not in existing:
@@ -125,12 +131,16 @@ class DatabaseRepository:
                     id, created_at, category, classifier_version, routing_mode,
                     selected_provider, selected_model, final_provider, final_model,
                     routing_reason, latency_ms, status, fallback_used, error_type,
-                    input_tokens, output_tokens, classification_confidence, prompt
+                    input_tokens, output_tokens, classification_confidence, prompt,
+                    cost_usd, estimated_cost_usd, baseline_cost_usd,
+                    routing_overhead_ms, escalation_used
                 ) VALUES (
                     :id, :created_at, :category, :classifier_version, :routing_mode,
                     :selected_provider, :selected_model, :final_provider, :final_model,
                     :routing_reason, :latency_ms, :status, :fallback_used, :error_type,
-                    :input_tokens, :output_tokens, :classification_confidence, :prompt
+                    :input_tokens, :output_tokens, :classification_confidence, :prompt,
+                    :cost_usd, :estimated_cost_usd, :baseline_cost_usd,
+                    :routing_overhead_ms, :escalation_used
                 )
                 """,
                 {
@@ -152,6 +162,11 @@ class DatabaseRepository:
                     "output_tokens": record.get("output_tokens"),
                     "classification_confidence": record.get("classification_confidence"),
                     "prompt": prompt,
+                    "cost_usd": record.get("cost_usd"),
+                    "estimated_cost_usd": record.get("estimated_cost_usd"),
+                    "baseline_cost_usd": record.get("baseline_cost_usd"),
+                    "routing_overhead_ms": record.get("routing_overhead_ms"),
+                    "escalation_used": 1 if record.get("escalation_used") else 0,
                 },
             )
             conn.commit()
@@ -274,13 +289,14 @@ class DatabaseRepository:
             return cursor.fetchone()[0]
 
     def get_analytics(self, days: int = 30) -> AnalyticsResponse:
-        """Calculate aggregate performance, token, and time-series metrics."""
+        """Calculate aggregate performance, token, spend, and time-series metrics."""
         days = max(1, min(days, 365))
         with self._get_connection() as conn:
             cursor = conn.execute("""
                 SELECT category, final_model, final_provider, routing_mode,
                        status, fallback_used, latency_ms, created_at, error_type,
-                       input_tokens, output_tokens
+                       input_tokens, output_tokens, cost_usd, estimated_cost_usd,
+                       baseline_cost_usd, routing_overhead_ms, escalation_used
                 FROM requests
             """)
             rows = cursor.fetchall()
@@ -394,6 +410,56 @@ class DatabaseRepository:
 
         fallback_rate = round(fallback_cnt / total, 4)
 
+        # ── Expenditure at published list prices ────────────
+        # actual = provider-reported tokens x price; estimated = pre-generation
+        # upper bound; baseline = same tokens at the strongest target. Rows
+        # without tokens or without a known price stay None (never imputed).
+        actual_spend: list[float] = [v for v in (r["cost_usd"] for r in rows) if v is not None]
+        estimated_spend: list[float] = [
+            v for v in (r["estimated_cost_usd"] for r in rows) if v is not None
+        ]
+        baseline_spend: list[float] = [
+            v for v in (r["baseline_cost_usd"] for r in rows) if v is not None
+        ]
+        # A request is "priced" when it succeeded and produced tokens; only
+        # then does missing money mean missing price data.
+        successful_unpriced = sum(
+            1
+            for r in rows
+            if r["status"] == "success" and r["cost_usd"] is None
+        )
+        pricing_complete = successful_unpriced == 0
+
+        spend_by_model: dict[str, float] = {}
+        for r in rows:
+            if r["cost_usd"] is not None:
+                key = str(r["final_model"])
+                spend_by_model[key] = round(spend_by_model.get(key, 0.0) + float(r["cost_usd"]), 8)
+
+        actual_total = round(sum(actual_spend), 6) if actual_spend else None
+        estimated_total = round(sum(estimated_spend), 6) if estimated_spend else None
+        baseline_total = round(sum(baseline_spend), 6) if baseline_spend else None
+        savings_usd: float | None = None
+        savings_pct: float | None = None
+        if (
+            actual_total is not None
+            and baseline_total is not None
+            and pricing_complete
+            and baseline_total > 0
+        ):
+            savings_usd = round(baseline_total - actual_total, 6)
+            savings_pct = round(savings_usd / baseline_total, 4)
+
+        # ── Router overhead and escalation ───────────────────
+        overheads = [
+            float(r["routing_overhead_ms"])
+            for r in rows
+            if r["routing_overhead_ms"] is not None
+        ]
+        router_overhead = round(mean(overheads), 2) if overheads else None
+        escalation_cnt = sum(1 for r in rows if r["escalation_used"])
+        escalation_rate = round(escalation_cnt / total, 4)
+
         return AnalyticsResponse(
             total_requests=total,
             successful_requests=successful,
@@ -424,7 +490,42 @@ class DatabaseRepository:
             total_output_tokens=total_output_tokens,
             last_request_at=last_request_at,
             days=days,
+            actual_spend_usd=actual_total,
+            estimated_spend_usd=estimated_total,
+            baseline_spend_usd=baseline_total,
+            savings_usd=savings_usd,
+            savings_pct=savings_pct,
+            spend_by_model=spend_by_model,
+            pricing_complete=pricing_complete,
+            unpriced_requests=successful_unpriced,
+            router_avg_overhead_ms=router_overhead,
+            escalation_count=escalation_cnt,
+            escalation_rate=escalation_rate,
         )
+
+    def latency_priors(self) -> dict[str, float]:
+        """
+        Median success latency per 'provider:model' from the request log.
+
+        Feeds the decision engine's latency score with measured data instead
+        of priors. Empty dict before any traffic has been recorded.
+        """
+        with self._get_connection() as conn:
+            cursor = conn.execute(
+                """
+                SELECT final_provider, final_model, latency_ms
+                FROM requests
+                WHERE status = 'success'
+                """
+            )
+            rows = cursor.fetchall()
+
+        grouped: dict[str, list[float]] = {}
+        for row in rows:
+            key = f"{row['final_provider']}:{row['final_model']}"
+            grouped.setdefault(key, []).append(float(row["latency_ms"]))
+
+        return {key: round(median(values), 2) for key, values in grouped.items()}
 
     def clear(self):
         """Clear all records (used for test isolation)."""

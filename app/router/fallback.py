@@ -31,6 +31,7 @@ class ExecutionOutcome(NamedTuple):
     status: RequestStatus
     error_message: str | None = None
     error_type: str | None = None
+    escalation_used: bool = False  # quality-gate retry on a stronger target
 
 
 class FallbackManager:
