@@ -186,6 +186,12 @@ Relevant runtime flags:
 | `OLLAMA_THINK` | `false` | Disables Qwen thinking traces for faster responses. |
 | `OLLAMA_KEEP_ALIVE` | `10m` | Keeps the local model warm between requests. |
 | `DEFAULT_TEMPERATURE` / `DEFAULT_TOP_P` | `0.2` / `0.9` | Generation defaults surfaced to the UI. |
+| `CONFIDENCE_ESCALATION_THRESHOLD` | `0.55` | Below this classification confidence the router ignores the label and escalates to the strongest target. |
+| `QUALITY_ESCALATION_ENABLED` / `QUALITY_ESCALATION_MIN_SCORE` | `true` / `3` | Quality gate: an answer scoring below 1–5 minimum gets exactly one bounded retry on a stronger model. |
+| `LOCAL_PREFERENCE_LOW_COMPLEXITY` | `true` | Prefers the $0 local target for low-complexity prompts (capability gate still applies first). |
+| `AVAILABILITY_CACHE_SECONDS` | `60` | TTL for provider availability probes used by the decision engine. |
+| `OPENAI_PRICE_INPUT_PER_MTOK` / `OPENAI_PRICE_OUTPUT_PER_MTOK` | vendor list price | Override list-price USD per million tokens for the OpenAI-compatible target when your contract differs. |
+| `MODEL_PROFILE_OVERRIDES` | — | JSON keyed by `provider:model` to override capability scores or `cost_in`/`cost_out` per profile. |
 
 ### Step 4: Ensure Ollama is Running
 In a terminal, verify Ollama:
@@ -201,7 +207,7 @@ cd frontend
 npm.cmd test
 npm.cmd run build
 ```
-*(49 backend tests and 9 frontend tests should pass; the build must typecheck cleanly.)*
+*(88 backend tests and 9 frontend tests should pass; the build must typecheck cleanly.)*
 
 ### Step 6: Start Services
 **Terminal 1 — FastAPI Backend:**
@@ -304,6 +310,25 @@ The runner compares three configurations on the same benchmark prompt suite:
 *Metrics recorded per configuration:* sample count, mean/median latency, average 1–5 quality score, success rate, and fallback rate. All runs are reproducible via `scripts/evaluate_routing.py`; nothing is synthesized.
 
 > **Current report status:** the checked-in `experiment2_routing_report.json` is a **5-prompt smoke test**, not a comparative benchmark. Every configuration routed every prompt to `ollama:qwen3.5:4b`, all quality scores were 5/5, and the run used a small token budget. It validates the evaluation plumbing only. Re-run the script after enabling a genuinely distinct second target before citing latency or quality differences.
+
+### Experiment 3 — Strategy Benchmark (5 configurations)
+`scripts/benchmark_strategies.py` runs five strategies over the same stratified prompt sample and writes `data/evaluation/experiment3_strategy_benchmark.json`:
+
+1. **strong_only** — always the strongest configured target (pure policy, no fallback)
+2. **cheap_only** — always the cheapest target (pure policy, no fallback)
+3. **random** — uniform random target (pure policy, no fallback)
+4. **rule_based** — legacy keyword-rule routing (bounded fallback)
+5. **ml_router** — proposed system: multi-dimensional classification + 5-factor decision engine, capability gate, confidence escalation and quality-gate escalation (bounded fallback)
+
+*Metrics recorded per strategy:* sample count, success/fallback/escalation rates, mean & P95 latency, 1–5 answer quality (heuristic rubric, optional `--judge llm`), token totals, actual spend at published list prices, baseline spend (same tokens on the strongest target), savings, and the **router's own inference cost and latency** (local TF-IDF + LogReg: $0 API cost, measured wall-clock overhead per request).
+
+Reproduce:
+```powershell
+.venv\Scripts\python scripts\benchmark_strategies.py --max-prompts 120 --workers 4 --max-tokens 256
+# optional: --strategies strong_only,cheap_only  --judge llm  --seed 42
+```
+
+Honesty notes carried in the report itself: quality averages cover successful answers only (read with success rate), classification accuracy ≠ routing effectiveness, pricing columns are vendor list prices with provenance (NVIDIA's hosted catalog bills free credits), and router overhead is $0 in API spend but **not** free in wall-clock time.
 
 ---
 
