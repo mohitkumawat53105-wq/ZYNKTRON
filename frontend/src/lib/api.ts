@@ -111,6 +111,15 @@ export interface RouteRequest {
   top_p?: number
 }
 
+export interface PromptDimensions {
+  complexity: 'low' | 'medium' | 'high'
+  reasoning_required: boolean
+  coding_required: boolean
+  context_length: 'short' | 'medium' | 'long'
+  required_accuracy: 'low' | 'medium' | 'high'
+  estimated_tokens: number
+}
+
 export interface RouteResponse {
   request_id: string
   category: TaskCategory
@@ -134,6 +143,16 @@ export interface RouteResponse {
   temperature: number
   max_tokens: number
   top_p: number
+  /** Multi-dimensional prompt analysis (complexity, accuracy, size). */
+  dimensions: PromptDimensions | null
+  /** True when the quality gate retried the answer on a stronger model. */
+  escalation_used: boolean
+  /** Time the router itself spent classifying + deciding (ms). */
+  routing_overhead_ms: number | null
+  /** List-price spend from provider-reported tokens (null when unpriced). */
+  cost_usd: number | null
+  /** Pre-generation upper-bound estimate (null when unpriced). */
+  estimated_cost_usd: number | null
 }
 
 export interface HistoryRecord {
@@ -216,6 +235,22 @@ export interface AnalyticsResponse {
   total_output_tokens: number
   last_request_at: string | null
   days: number
+  /** List-price spend: provider-reported tokens (null when nothing priced). */
+  actual_spend_usd: number | null
+  /** Pre-generation upper-bound spend across priced requests. */
+  estimated_spend_usd: number | null
+  /** What the same tokens would cost on the strongest configured target. */
+  baseline_spend_usd: number | null
+  savings_usd: number | null
+  savings_pct: number | null
+  spend_by_model: Record<string, number>
+  /** False when some successful rows lacked tokens or a known price. */
+  pricing_complete: boolean
+  unpriced_requests: number
+  /** Router's own classify+decide overhead (ms), measured per request. */
+  router_avg_overhead_ms: number | null
+  escalation_count: number
+  escalation_rate: number
 }
 
 export interface ExperimentFile {
@@ -230,6 +265,7 @@ export interface ExperimentFile {
 export interface ExperimentsResponse {
   classification: ExperimentFile
   routing: ExperimentFile
+  strategy: ExperimentFile
   dataset_size: number | null
 }
 

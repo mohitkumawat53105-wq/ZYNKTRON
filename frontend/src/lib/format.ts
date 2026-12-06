@@ -22,6 +22,20 @@ export function formatPercent(value: number | null | undefined, digits = 1): str
   return `${value.toFixed(digits)}%`
 }
 
+/**
+ * Format a USD amount with adaptive precision: micro-costs from routing are
+ * fractions of a cent, so fixed 2-digit formatting would render everything as
+ * $0.00 and hide real differences between strategies.
+ */
+export function formatUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—'
+  const abs = Math.abs(value)
+  if (abs === 0) return '$0.00'
+  if (abs < 0.01) return `$${value.toFixed(6)}`
+  if (abs < 1) return `$${value.toFixed(4)}`
+  return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
 export function formatMs(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—'
   if (value >= 60_000) return `${(value / 60_000).toFixed(1)} min`

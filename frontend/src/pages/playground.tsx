@@ -31,7 +31,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/input'
 import { routePrompt, fetchModels, fetchSystemInfo, type RouteResponse, type RoutingMode } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { formatMs, formatNumber, formatRatio, titleCase } from '@/lib/format'
+import { formatMs, formatNumber, formatRatio, formatUsd, titleCase } from '@/lib/format'
 
 const PRESETS = [
   {
@@ -92,6 +92,7 @@ function SliderRow({
 
 function RoutingTrace({ result }: { result: RouteResponse }) {
   const confidence = result.classification_confidence
+  const dims = result.dimensions
   return (
     <div className="rounded-xl border border-foreground/[0.07] bg-white">
       <div className="flex items-center gap-2 border-b border-foreground/[0.06] px-4 py-2.5">
@@ -107,6 +108,15 @@ function RoutingTrace({ result }: { result: RouteResponse }) {
               <span className="font-mono text-[10px] text-foreground/50">{formatRatio(confidence)}</span>
             )}
           </div>
+          {dims && (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              <Badge variant="muted">{dims.complexity} complexity</Badge>
+              <Badge variant="muted">accuracy {dims.required_accuracy}</Badge>
+              <Badge variant="muted">{dims.context_length} context</Badge>
+              {dims.reasoning_required && <Badge variant="muted">reasoning</Badge>}
+              {dims.coding_required && <Badge variant="muted">code</Badge>}
+            </div>
+          )}
           <p className="mt-1.5 text-[10.5px] leading-relaxed text-foreground/50">{result.classification_rationale}</p>
         </div>
         <div className="bg-foreground/[0.04] px-4 py-3">
@@ -118,6 +128,7 @@ function RoutingTrace({ result }: { result: RouteResponse }) {
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Badge variant="muted">{titleCase(result.routing_mode)}</Badge>
             {result.fallback_used && <Badge variant="warning">fallback used</Badge>}
+            {result.escalation_used && <Badge variant="warning">escalated</Badge>}
           </div>
         </div>
         <div className="bg-foreground/[0.04] px-4 py-3">
@@ -135,6 +146,21 @@ function RoutingTrace({ result }: { result: RouteResponse }) {
               <dt className="text-foreground/45">Tokens</dt>
               <dd className="font-mono text-foreground/65">
                 {result.input_tokens ?? '—'} in · {result.output_tokens ?? '—'} out
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-foreground/45">Cost</dt>
+              <dd className="font-mono text-foreground/65">
+                {result.cost_usd !== null ? formatUsd(result.cost_usd) : '—'}
+                {result.estimated_cost_usd !== null && result.cost_usd !== null && (
+                  <span className="text-foreground/40"> (est {formatUsd(result.estimated_cost_usd)})</span>
+                )}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-foreground/45">Router</dt>
+              <dd className="font-mono text-foreground/65">
+                {result.routing_overhead_ms !== null ? `${result.routing_overhead_ms.toFixed(1)} ms` : '—'}
               </dd>
             </div>
             <div className="flex justify-between gap-3">

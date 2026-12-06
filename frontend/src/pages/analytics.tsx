@@ -3,10 +3,13 @@ import {
   Activity,
   BarChart3,
   Clock,
+  Coins,
   Gauge,
+  GitBranch,
   RefreshCw,
   ShieldCheck,
   Timer,
+  TrendingDown,
   TriangleAlert,
   Zap,
 } from 'lucide-react'
@@ -43,6 +46,7 @@ import {
   formatNumber,
   formatRatio,
   formatRelative,
+  formatUsd,
   titleCase,
 } from '@/lib/format'
 
@@ -75,9 +79,15 @@ export function AnalyticsPage() {
     .map(([model, summary]) => ({ model, ...summary }))
     .sort((a, b) => b.p90_ms - a.p90_ms)
 
+  const spendByModel = Object.entries(analytics?.spend_by_model ?? {})
+    .map(([model, usd]) => ({ model, usd }))
+    .sort((a, b) => b.usd - a.usd)
+  const maxSpend = spendByModel.length ? spendByModel[0].usd : 0
+
   const isEmpty = analytics && analytics.total_requests === 0
   const autoCount = analytics?.auto_vs_manual.auto ?? 0
   const manualCount = analytics?.auto_vs_manual.manual ?? 0
+  const hasSpend = analytics !== undefined && analytics.actual_spend_usd !== null
 
   return (
     <div className="space-y-6">
@@ -142,6 +152,54 @@ export function AnalyticsPage() {
               value={formatRatio(analytics.fallback_rate)}
               hint={`${formatNumber(analytics.fallback_count)} fallback attempts`}
               icon={Zap}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <StatCard
+              label="Actual spend"
+              value={hasSpend ? formatUsd(analytics.actual_spend_usd) : '—'}
+              hint={
+                analytics.pricing_complete
+                  ? `${formatNumber(analytics.unpriced_requests)} unpriced · list prices`
+                  : `${formatNumber(analytics.unpriced_requests)} rows unpriced · partial`
+              }
+              icon={Coins}
+            />
+            <StatCard
+              label="Cost savings"
+              value={
+                analytics.savings_usd !== null && analytics.savings_usd !== undefined
+                  ? formatUsd(analytics.savings_usd)
+                  : '—'
+              }
+              hint={
+                analytics.savings_pct !== null && analytics.savings_pct !== undefined
+                  ? `${formatRatio(analytics.savings_pct)} vs always-strong baseline`
+                  : 'needs priced baseline traffic'
+              }
+              icon={TrendingDown}
+              accent={
+                analytics.savings_usd !== null &&
+                analytics.savings_usd !== undefined &&
+                analytics.savings_usd > 0
+              }
+            />
+            <StatCard
+              label="Router overhead"
+              value={
+                analytics.router_avg_overhead_ms !== null && analytics.router_avg_overhead_ms !== undefined
+                  ? formatMs(analytics.router_avg_overhead_ms)
+                  : '—'
+              }
+              hint="classify + decide, measured per request"
+              icon={Timer}
+            />
+            <StatCard
+              label="Escalation rate"
+              value={formatRatio(analytics.escalation_rate)}
+              hint={`${formatNumber(analytics.escalation_count)} quality-gate retries`}
+              icon={GitBranch}
             />
           </div>
 
@@ -394,6 +452,78 @@ export function AnalyticsPage() {
                   </CardContent>
                 </Card>
               </div>
+
+              <Card>
+                <CardHeader className="flex-row items-start justify-between">
+                  <div>
+                    <CardTitle>Expenditure at list prices</CardTitle>
+                    <CardDescription>
+                      Actual spend vs the always-strong baseline — the same tokens re-priced on the
+                      strongest configured target.
+                    </CardDescription>
+                  </div>
+                  <Badge variant="muted">{analytics.pricing_complete ? 'complete' : 'partial'}</Badge>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {hasSpend ? (
+                    <>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Actual</div>
+                          <div className="mt-1 font-mono text-[13px] text-foreground/80">
+                            {formatUsd(analytics.actual_spend_usd)}
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Baseline</div>
+                          <div className="mt-1 font-mono text-[13px] text-foreground/80">
+                            {formatUsd(analytics.baseline_spend_usd)}
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Estimated</div>
+                          <div className="mt-1 font-mono text-[13px] text-foreground/80">
+                            {formatUsd(analytics.estimated_spend_usd)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {spendByModel.length ? (
+                        <div className="space-y-2">
+                          {spendByModel.map((entry) => (
+                            <div key={entry.model} className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="truncate font-mono text-[10.5px] text-foreground/65">{entry.model}</span>
+                                <span className="font-mono text-[11px] text-foreground/75">{formatUsd(entry.usd)}</span>
+                              </div>
+                              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-foreground/[0.06]">
+                                <div
+                                  className="h-full rounded-full bg-brand"
+                                  style={{ width: `${maxSpend > 0 ? Math.max(3, (entry.usd / maxSpend) * 100) : 0}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="py-4 text-center text-[11px] text-foreground/45">
+                          No priced requests in this window.
+                        </p>
+                      )}
+
+                      <p className="text-[10px] leading-relaxed text-foreground/45">
+                        {analytics.pricing_complete
+                          ? 'All successful requests carry provider-reported tokens and a known price. Local targets price at $0 API spend.'
+                          : `${formatNumber(analytics.unpriced_requests)} successful request(s) lacked tokens or a known price; savings are withheld until pricing is complete.`}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="py-8 text-center text-[11px] text-foreground/45">
+                      Spend appears once a successful request reports token counts.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
 
               <Card>
                 <CardHeader className="flex-row items-start justify-between">
