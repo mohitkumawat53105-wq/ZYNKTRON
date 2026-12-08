@@ -3,7 +3,7 @@ Pytest configuration and shared fixtures.
 
 Critical: the environment must be prepared BEFORE importing app.main.
 Otherwise the global DatabaseRepository singleton points at the real
-data/routellm.db and integration tests pollute production analytics.
+data/mavroutiq.db and integration tests pollute production analytics.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import tempfile
 
 import pytest
 
-_TEST_DIR = tempfile.mkdtemp(prefix="routellm-tests-")
-os.environ["DATABASE_PATH"] = os.path.join(_TEST_DIR, "test_routellm.db")
+_TEST_DIR = tempfile.mkdtemp(prefix="mavroutiq-tests-")
+os.environ["DATABASE_PATH"] = os.path.join(_TEST_DIR, "test_mavroutiq.db")
 os.environ["STORE_PROMPTS"] = "true"
 os.environ["GEMINI_ENABLED"] = "false"
 os.environ["OPENAI_ENABLED"] = "false"

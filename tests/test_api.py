@@ -259,3 +259,17 @@ class TestUiShellServing:
         assert response.status_code == 200
         assert "models" in response.json()
 
+    def test_colliding_paths_vary_on_accept_and_are_not_stored(self, client):
+        # A navigation caches the shell for /experiments; the dashboard then
+        # fetches the same URL as JSON. Without Vary: Accept and no-store,
+        # the browser can replay the cached HTML and the page renders empty.
+        browser_accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        shell = client.get("/experiments", headers={"Accept": browser_accept})
+        api = client.get("/experiments", headers={"Accept": "application/json"})
+
+        assert shell.headers["content-type"].startswith("text/html")
+        assert api.headers["content-type"].startswith("application/json")
+        for response in (shell, api):
+            assert "accept" in response.headers["vary"].lower()
+            assert response.headers["cache-control"] == "no-store"
+

@@ -1,10 +1,10 @@
-# RouteLLM — Render blueprint for the always-on cloud instance.
+# MavRoutiq — Render blueprint for the always-on cloud instance.
 #
 # One-time setup (README "Step 8 — Always-on cloud instance"):
 #   1. Push this repository to GitHub.
 #   2. Render dashboard -> New -> Blueprint -> select the repo (reads this file).
 #   3. When prompted, set OPENAI_API_KEY to your NVIDIA NIM key (nvapi-...).
-#   4. Deploy. The service gets a permanent https://routellm-*.onrender.com URL.
+#   4. Deploy. The service gets a permanent https://mavroutiq-*.onrender.com URL.
 #
 # This instance is cloud-only: there is no GPU/Ollama in the cloud, so the
 # local target shows as unavailable and prompts whose primary target is local
@@ -13,7 +13,7 @@
 # and resets on each redeploy — the local instance keeps the full history.
 services:
   - type: web
-    name: routellm-cloud
+    name: mavroutiq-cloud
     runtime: docker
     plan: free
     healthCheckPath: /health

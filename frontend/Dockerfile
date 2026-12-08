@@ -1,4 +1,4 @@
-# RouteLLM React frontend: Vite production build served by nginx.
+# MavRoutiq React frontend: Vite production build served by nginx.
 # Build context is ./frontend (see docker-compose.yml).
 
 # ── Stage 1: build ──────────────────────────────────────────

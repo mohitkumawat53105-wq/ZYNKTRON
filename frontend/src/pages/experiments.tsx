@@ -100,7 +100,7 @@ function ConfusionMatrix({ title, report }: { title: string; report: Classificat
   const matrix = report.confusion_matrix
   const max = Math.max(1, ...matrix.flat())
   return (
-    <div className="rounded-xl border border-foreground/[0.06] bg-white p-4">
+    <div className="rounded-xl border border-foreground/[0.06] bg-card p-4">
       <div className="flex items-center justify-between">
         <span className="text-[11.5px] font-medium text-foreground/65">{title}</span>
         <span className="font-mono text-[9.5px] text-foreground/45">actual ↓ / predicted →</span>
@@ -129,7 +129,7 @@ function ConfusionMatrix({ title, report }: { title: string; report: Classificat
                       'm-[1px] flex aspect-square items-center justify-center rounded-[4px] border border-foreground/[0.03] font-mono text-[9.5px]',
                       rowIndex === columnIndex ? 'text-brand' : 'text-foreground/50',
                     )}
-                    style={{ background: `rgba(49,76,59,${(value / max) * 0.22})` }}
+                    style={{ background: `rgba(79,141,255,${(value / max) * 0.22})` }}
                     title={`${classes[rowIndex]} → ${classes[columnIndex]}: ${value}`}
                   >
                     {value}
@@ -171,7 +171,7 @@ export function ExperimentsPage() {
 
       {data && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+          <div className="rounded-xl border border-foreground/[0.06] bg-card p-3.5">
             <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
               <FileJson className="size-3" /> Dataset
             </div>
@@ -180,7 +180,7 @@ export function ExperimentsPage() {
             </div>
             <div className="mt-1 font-mono text-[9.5px] text-foreground/45">data/evaluation/dataset.json</div>
           </div>
-          <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+          <div className="rounded-xl border border-foreground/[0.06] bg-card p-3.5">
             <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
               <FlaskConical className="size-3" /> Classification report
             </div>
@@ -190,7 +190,7 @@ export function ExperimentsPage() {
             </div>
             <div className="mt-1 truncate font-mono text-[9.5px] text-foreground/45">{data.classification.relative_path}</div>
           </div>
-          <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+          <div className="rounded-xl border border-foreground/[0.06] bg-card p-3.5">
             <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
               <FlaskConical className="size-3" /> Routing report
             </div>
@@ -204,7 +204,7 @@ export function ExperimentsPage() {
             </div>
             <div className="mt-1 truncate font-mono text-[9.5px] text-foreground/45">{data.routing.relative_path}</div>
           </div>
-          <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+          <div className="rounded-xl border border-foreground/[0.06] bg-card p-3.5">
             <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
               <Trophy className="size-3" /> Strategy benchmark
             </div>
@@ -312,7 +312,7 @@ export function ExperimentsPage() {
                     {data?.classification.relative_path ?? '—'}
                   </span>
                 </div>
-                <div className="mt-1 rounded-lg border border-foreground/[0.05] bg-white p-2.5 text-[10px] leading-relaxed text-foreground/45">
+                <div className="mt-1 rounded-lg border border-foreground/[0.05] bg-card p-2.5 text-[10px] leading-relaxed text-foreground/45">
                   This report evaluates the classifier stage only. It does not measure generation quality or
                   routing savings.
                 </div>
@@ -344,8 +344,8 @@ export function ExperimentsPage() {
             />
           ) : routing ? (
             <>
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-500/[0.035] px-4 py-3">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600/70" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-400/[0.035] px-4 py-3">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-400/70" />
                 <div className="space-y-1.5 text-[11px] leading-relaxed text-amber-100/60">
                   <p className="font-medium text-amber-200/80">
                     This is a {routing.benchmark_prompts_count}-prompt plumbing test, not a comparative routing benchmark.
@@ -462,7 +462,7 @@ export function ExperimentsPage() {
                         {data.routing.generated_at ? formatDateTime(data.routing.generated_at) : '—'}
                       </span>
                     </div>
-                    <div className="mt-1 rounded-lg border border-foreground/[0.05] bg-white p-2.5 text-[10px] leading-relaxed text-foreground/45">
+                    <div className="mt-1 rounded-lg border border-foreground/[0.05] bg-card p-2.5 text-[10px] leading-relaxed text-foreground/45">
                       Re-run the evaluation after enabling a genuinely distinct second target before treating
                       these results as a routing comparison.
                     </div>
@@ -495,7 +495,7 @@ export function ExperimentsPage() {
           ) : strategy ? (
             <>
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+                <div className="rounded-xl border border-foreground/[0.06] bg-card p-3.5">
                   <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                     <Gauge className="size-3" /> Sample
                   </div>
@@ -506,7 +506,7 @@ export function ExperimentsPage() {
                     {strategy.strategies.length} strategies · judge: {strategy.judge}
                   </div>
                 </div>
-                <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+                <div className="rounded-xl border border-foreground/[0.06] bg-card p-3.5">
                   <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                     <Cpu className="size-3" /> Router inference
                   </div>
@@ -515,7 +515,7 @@ export function ExperimentsPage() {
                   </div>
                   <div className="mt-1 text-[9.5px] leading-tight text-foreground/45">{strategy.router_inference.note}</div>
                 </div>
-                <div className="rounded-xl border border-foreground/[0.06] bg-white p-3.5">
+                <div className="rounded-xl border border-foreground/[0.06] bg-card p-3.5">
                   <div className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                     <Info className="size-3" /> Cost basis
                   </div>
@@ -630,7 +630,7 @@ export function ExperimentsPage() {
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {strategy.pricing.map((entry) => (
-                      <div key={entry.target} className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
+                      <div key={entry.target} className="rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
                         <div className="flex items-center justify-between gap-3 text-[11px]">
                           <span className="truncate font-mono text-[10.5px] text-foreground/65">{entry.target}</span>
                           <span className="shrink-0 font-mono text-[10.5px] text-foreground/70">

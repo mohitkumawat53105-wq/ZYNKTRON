@@ -42,14 +42,14 @@ export default function App() {
         </Route>
       </Routes>
       <Toaster
-        theme="light"
+        theme="dark"
         position="bottom-right"
         toastOptions={{
           style: {
-            background: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.08)',
-            color: 'rgba(0,0,0,0.85)',
-            boxShadow: '0 12px 32px -16px rgba(35, 48, 40, 0.3)',
+            background: '#0f1626',
+            border: '1px solid rgba(148, 163, 184, 0.14)',
+            color: 'rgba(237, 242, 249, 0.92)',
+            boxShadow: '0 24px 64px -24px rgba(0, 0, 0, 0.85)',
             fontSize: '12.5px',
             borderRadius: '12px',
           },

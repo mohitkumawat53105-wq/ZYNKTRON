@@ -29,7 +29,7 @@ import {
   YAxis,
 } from 'recharts'
 
-import { ChartTooltip, CHART_COLORS, CHART_GRID_STROKE } from '@/components/charts/chart-tooltip'
+import { ChartTooltip, CHART_AXIS_TICK, CHART_COLORS, CHART_GRID_STROKE } from '@/components/charts/chart-tooltip'
 import { DistributionBars } from '@/components/charts/distribution-bars'
 import { PageHeader } from '@/components/common/page-header'
 import { StatCard } from '@/components/common/stat-card'
@@ -50,7 +50,7 @@ import {
   titleCase,
 } from '@/lib/format'
 
-const AXIS_TICK = { fontSize: 10, fill: 'rgba(0,0,0,0.35)' }
+const AXIS_TICK = CHART_AXIS_TICK
 
 export function AnalyticsPage() {
   const [days, setDays] = useState(30)
@@ -228,10 +228,10 @@ export function AnalyticsPage() {
                         <span className="size-1.5 rounded-full bg-brand" /> success
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="size-1.5 rounded-full bg-red-500" /> failure
+                        <span className="size-1.5 rounded-full bg-red-400" /> failure
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="size-1.5 rounded-full bg-[#6D8C73]" /> latency
+                        <span className="size-1.5 rounded-full bg-[#8B5CF6]" /> latency
                       </span>
                     </div>
                   </CardHeader>
@@ -264,14 +264,14 @@ export function AnalyticsPage() {
                                 }
                               />
                             }
-                            cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                            cursor={{ fill: 'rgba(148,163,184,0.06)' }}
                           />
                           <Bar
                             yAxisId="left"
                             dataKey="success"
                             name="Success"
                             stackId="requests"
-                            fill="#314C3B"
+                            fill="#22D3EE"
                             fillOpacity={0.8}
                             radius={[0, 0, 0, 0]}
                             maxBarSize={26}
@@ -281,7 +281,7 @@ export function AnalyticsPage() {
                             dataKey="failure"
                             name="Failure"
                             stackId="requests"
-                            fill="#ef4444"
+                            fill="#FB7185"
                             fillOpacity={0.75}
                             radius={[3, 3, 0, 0]}
                             maxBarSize={26}
@@ -291,7 +291,7 @@ export function AnalyticsPage() {
                             type="monotone"
                             dataKey="latency"
                             name="Avg latency"
-                            stroke="#6D8C73"
+                            stroke="#8B5CF6"
                             strokeWidth={1.5}
                             dot={false}
                             connectNulls
@@ -338,7 +338,7 @@ export function AnalyticsPage() {
                           {providerData.map((entry, index) => {
                             const summary = analytics.latency_by_provider[entry.name]
                             return (
-                              <div key={entry.name} className="rounded-lg border border-foreground/[0.05] bg-white px-2.5 py-2">
+                              <div key={entry.name} className="rounded-lg border border-foreground/[0.05] bg-card px-2.5 py-2">
                                 <div className="flex items-center justify-between text-[11px]">
                                   <span className="flex items-center gap-1.5 text-foreground/60">
                                     <span
@@ -390,7 +390,7 @@ export function AnalyticsPage() {
                     <CardDescription>Reported by providers, not estimated.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5">
                       <span className="flex items-center gap-2 text-[11.5px] text-foreground/50">
                         <Gauge className="size-3.5 text-foreground/45" /> Input tokens
                       </span>
@@ -398,7 +398,7 @@ export function AnalyticsPage() {
                         {formatCompact(analytics.total_input_tokens)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5">
                       <span className="flex items-center gap-2 text-[11.5px] text-foreground/50">
                         <Gauge className="size-3.5 text-foreground/45" /> Output tokens
                       </span>
@@ -406,7 +406,7 @@ export function AnalyticsPage() {
                         {formatCompact(analytics.total_output_tokens)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                    <div className="flex items-center justify-between rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5">
                       <span className="flex items-center gap-2 text-[11.5px] text-foreground/50">
                         <Clock className="size-3.5 text-foreground/45" /> Last request
                       </span>
@@ -433,10 +433,10 @@ export function AnalyticsPage() {
                           .map(([type, count]) => (
                             <div
                               key={type}
-                              className="flex items-center justify-between gap-3 rounded-lg border border-red-500/10 bg-red-500/[0.025] px-3 py-2"
+                              className="flex items-center justify-between gap-3 rounded-lg border border-red-500/10 bg-red-400/[0.025] px-3 py-2"
                             >
                               <span className="flex min-w-0 items-center gap-2 text-[11px] text-foreground/55">
-                                <TriangleAlert className="size-3 shrink-0 text-red-600/60" />
+                                <TriangleAlert className="size-3 shrink-0 text-red-400/60" />
                                 <span className="truncate font-mono text-[10.5px]">{type}</span>
                               </span>
                               <Badge variant="destructive">{count}</Badge>
@@ -468,19 +468,19 @@ export function AnalyticsPage() {
                   {hasSpend ? (
                     <>
                       <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                        <div className="rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5">
                           <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Actual</div>
                           <div className="mt-1 font-mono text-[13px] text-foreground/80">
                             {formatUsd(analytics.actual_spend_usd)}
                           </div>
                         </div>
-                        <div className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                        <div className="rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5">
                           <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Baseline</div>
                           <div className="mt-1 font-mono text-[13px] text-foreground/80">
                             {formatUsd(analytics.baseline_spend_usd)}
                           </div>
                         </div>
-                        <div className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5">
+                        <div className="rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5">
                           <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Estimated</div>
                           <div className="mt-1 font-mono text-[13px] text-foreground/80">
                             {formatUsd(analytics.estimated_spend_usd)}
@@ -491,7 +491,7 @@ export function AnalyticsPage() {
                       {spendByModel.length ? (
                         <div className="space-y-2">
                           {spendByModel.map((entry) => (
-                            <div key={entry.model} className="rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
+                            <div key={entry.model} className="rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
                               <div className="flex items-center justify-between text-[11px]">
                                 <span className="truncate font-mono text-[10.5px] text-foreground/65">{entry.model}</span>
                                 <span className="font-mono text-[11px] text-foreground/75">{formatUsd(entry.usd)}</span>

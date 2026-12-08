@@ -1,42 +1,63 @@
+import { useId } from 'react'
+
 import { cn } from '@/lib/utils'
 
 export function LogoMark({ className }: { className?: string }) {
+  const uid = useId().replace(/:/g, '')
+  const gradientId = `mav-mark-${uid}`
+
   return (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 40 40"
       fill="none"
       aria-hidden="true"
-      className={cn('size-7', className)}
+      className={cn('size-8', className)}
     >
-      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="9.25" fill="#314C3B" />
+      <defs>
+        <linearGradient
+          id={gradientId}
+          x1="5.5"
+          y1="34"
+          x2="35"
+          y2="6"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#22D3EE" />
+          <stop offset="0.5" stopColor="#4F8DFF" />
+          <stop offset="1" stopColor="#8B5CF6" />
+        </linearGradient>
+      </defs>
       <path
-        d="M8.5 21.5V10.5h5.2a3.4 3.4 0 0 1 0 6.8h-3.4"
-        stroke="#FFFFFF"
-        strokeWidth="2.1"
+        d="M6.8 32.6V13.9c0-1.6 1.3-2.9 2.9-2.9h.5c.9 0 1.8.5 2.2 1.3l7.6 13 7.6-13c.4-.8 1.3-1.3 2.2-1.3h.5c1.6 0 2.9 1.3 2.9 2.9v18.7"
+        stroke={`url(#${gradientId})`}
+        strokeWidth="3.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M14.6 18.1 19 21.5" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" />
-      <circle cx="23" cy="11" r="2.2" stroke="rgba(255,255,255,0.75)" strokeWidth="1.4" />
       <path
-        d="M23 13.6v4.3"
-        stroke="rgba(255,255,255,0.5)"
-        strokeWidth="1.4"
+        d="M20 25.9v6.7"
+        stroke={`url(#${gradientId})`}
+        strokeWidth="3.1"
         strokeLinecap="round"
-        strokeDasharray="1.5 2.5"
+        opacity="0.55"
       />
     </svg>
   )
 }
 
-export function Brand({ compact = false }: { compact?: boolean }) {
+export function Brand({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <LogoMark />
+    <span className={cn('flex items-center gap-2.5', className)}>
+      <LogoMark className="drop-shadow-[0_0_12px_rgba(79,141,255,0.45)]" />
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-[14.5px] font-semibold tracking-tight text-brand">RouteLLM</span>
-          <span className="mt-1 text-[9.5px] uppercase tracking-[0.18em] text-foreground/45">Model Router</span>
+          <span className="font-display text-[17px] font-semibold leading-none tracking-[-0.025em]">
+            <span className="text-foreground">Mav</span>
+            <span className="brand-gradient-text">RoutiQ</span>
+          </span>
+          <span className="mt-1.5 text-[7.5px] font-medium uppercase tracking-[0.26em] text-foreground/40">
+            Intelligent LLM Routing
+          </span>
         </span>
       )}
     </span>

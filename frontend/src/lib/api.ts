@@ -1,5 +1,5 @@
 /**
- * Typed client for the RouteLLM FastAPI backend.
+ * Typed client for the MavRoutiq FastAPI backend.
  *
  * The Gemini API key and all provider credentials live server-side only.
  * The browser never receives or stores secrets.
@@ -316,7 +316,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     })
   } catch (error) {
     throw new ApiError(
-      `Cannot reach the RouteLLM API at ${API_ORIGIN}. Is the backend running?`,
+      `Cannot reach the MavRoutiq API at ${API_ORIGIN}. Is the backend running?`,
       0,
       error instanceof Error ? error.message : String(error),
     )

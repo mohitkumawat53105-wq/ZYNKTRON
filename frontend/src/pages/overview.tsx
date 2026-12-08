@@ -12,7 +12,7 @@ import {
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { ChartTooltip, CHART_COLORS, CHART_GRID_STROKE } from '@/components/charts/chart-tooltip'
+import { ChartTooltip, CHART_AXIS_TICK, CHART_COLORS, CHART_GRID_STROKE } from '@/components/charts/chart-tooltip'
 import { DistributionBars } from '@/components/charts/distribution-bars'
 import { StatCard } from '@/components/common/stat-card'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
@@ -32,7 +32,7 @@ import {
   truncate,
 } from '@/lib/format'
 
-const AXIS_TICK = { fontSize: 10, fill: 'rgba(0,0,0,0.35)' }
+const AXIS_TICK = CHART_AXIS_TICK
 
 export function OverviewPage() {
   const analyticsQuery = useQuery({ queryKey: ['analytics', 14], queryFn: () => fetchAnalytics(14) })
@@ -73,7 +73,7 @@ export function OverviewPage() {
         <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-[560px] -translate-x-1/2 rounded-full bg-brand/[0.07] blur-[90px]" />
 
         <div className="relative">
-          <span className="inline-flex items-center gap-2 rounded-full border border-foreground/[0.08] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-foreground/60 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-foreground/[0.08] bg-card px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-foreground/60 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <span className="size-1.5 animate-pulse-soft rounded-full bg-brand" />
             Local-first model routing
           </span>
@@ -85,7 +85,7 @@ export function OverviewPage() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-xl text-[13px] leading-relaxed text-foreground/55 sm:text-[13.5px]">
-            RouteLLM classifies each request, routes it to a local or cloud model, retries failures
+            MavRoutiq classifies each request, routes it to a local or cloud model, retries failures
             within a bounded fallback policy, and records honest telemetry for every call.
           </p>
 
@@ -191,12 +191,12 @@ export function OverviewPage() {
                         <AreaChart data={chartData} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
                           <defs>
                             <linearGradient id="successFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#314C3B" stopOpacity={0.28} />
-                              <stop offset="100%" stopColor="#314C3B" stopOpacity={0} />
+                              <stop offset="0%" stopColor="#22D3EE" stopOpacity={0.28} />
+                              <stop offset="100%" stopColor="#22D3EE" stopOpacity={0} />
                             </linearGradient>
                             <linearGradient id="failureFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#ef4444" stopOpacity={0.22} />
-                              <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
+                              <stop offset="0%" stopColor="#FB7185" stopOpacity={0.22} />
+                              <stop offset="100%" stopColor="#FB7185" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
@@ -208,12 +208,12 @@ export function OverviewPage() {
                             minTickGap={28}
                           />
                           <YAxis tickLine={false} axisLine={false} tick={AXIS_TICK} allowDecimals={false} />
-                          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(0,0,0,0.08)' }} />
+                          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(148,163,184,0.2)' }} />
                           <Area
                             type="monotone"
                             dataKey="success"
                             name="Success"
-                            stroke="#314C3B"
+                            stroke="#22D3EE"
                             strokeWidth={1.6}
                             fill="url(#successFill)"
                           />
@@ -221,7 +221,7 @@ export function OverviewPage() {
                             type="monotone"
                             dataKey="failure"
                             name="Failure"
-                            stroke="#ef4444"
+                            stroke="#FB7185"
                             strokeWidth={1.4}
                             fill="url(#failureFill)"
                           />
@@ -356,7 +356,7 @@ export function OverviewPage() {
       {/* Runtime strip */}
       {system && (
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-white p-4">
+          <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-card p-4">
             <Gauge className="mt-0.5 size-4 shrink-0 text-brand/60" />
             <div>
               <div className="text-[11.5px] font-medium text-foreground/70">Context window</div>
@@ -367,8 +367,8 @@ export function OverviewPage() {
               </div>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-white p-4">
-            <Layers className="mt-0.5 size-4 shrink-0 text-sky-600/60" />
+          <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-card p-4">
+            <Layers className="mt-0.5 size-4 shrink-0 text-sky-400/60" />
             <div>
               <div className="text-[11.5px] font-medium text-foreground/70">Cloud routing</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
@@ -385,8 +385,8 @@ export function OverviewPage() {
               </div>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-white p-4">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-600/60" />
+          <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-card p-4">
+            <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-400/60" />
             <div>
               <div className="text-[11.5px] font-medium text-foreground/70">Classifier</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
@@ -398,7 +398,7 @@ export function OverviewPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/[0.06] bg-white px-4 py-3 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-foreground/[0.06] bg-card px-4 py-3 shadow-card">
         <div className="flex items-center gap-2 text-[11.5px] text-foreground/50">
           <StatusDot ok={isConnected} />
           {isConnected ? 'Provider registry reachable' : 'Checking the provider registry…'}

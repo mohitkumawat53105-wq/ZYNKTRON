@@ -76,7 +76,7 @@ export function ArchitecturePage() {
       <PageHeader
         eyebrow="System design"
         title="Architecture"
-        description="How a request moves through RouteLLM, which failures are retried, and what the running configuration actually is."
+        description="How a request moves through MavRoutiq, which failures are retried, and what the running configuration actually is."
         actions={
           <Button asChild variant="outline" size="sm">
             <a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">
@@ -103,9 +103,9 @@ export function ArchitecturePage() {
           <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-6">
             {STAGES.map((stage, index) => (
               <div key={stage.title} className="relative">
-                <div className="h-full rounded-xl border border-foreground/[0.07] bg-white p-3.5 transition-colors hover:border-foreground/[0.12]">
+                <div className="h-full rounded-xl border border-foreground/[0.07] bg-card p-3.5 transition-colors hover:border-foreground/[0.12]">
                   <div className="flex items-center justify-between">
-                    <div className="flex size-8 items-center justify-center rounded-lg border border-foreground/[0.07] bg-white">
+                    <div className="flex size-8 items-center justify-center rounded-lg border border-foreground/[0.07] bg-card">
                       <stage.icon className="size-4 text-brand/70" />
                     </div>
                     <span className="font-mono text-[9.5px] text-foreground/40">0{index + 1}</span>
@@ -135,25 +135,25 @@ export function ArchitecturePage() {
               [0, 1].map((index) => (
                 <div
                   key={`model-skeleton-${index}`}
-                  className="h-[62px] animate-pulse rounded-xl border border-foreground/[0.05] bg-white"
+                  className="h-[62px] animate-pulse rounded-xl border border-foreground/[0.05] bg-card"
                 />
               ))}
             {modelsQuery.isError && (
-              <div className="rounded-xl border border-red-500/15 bg-red-500/[0.035] px-3.5 py-3 text-[10.5px] leading-relaxed text-foreground/55">
+              <div className="rounded-xl border border-red-500/15 bg-red-400/[0.035] px-3.5 py-3 text-[10.5px] leading-relaxed text-foreground/55">
                 Could not read provider targets. Check that the API is reachable, then refresh this page.
               </div>
             )}
             {models.map((model) => (
               <div
                 key={`${model.provider}-${model.model}`}
-                className="flex items-start justify-between gap-3 rounded-xl border border-foreground/[0.06] bg-white px-3.5 py-3"
+                className="flex items-start justify-between gap-3 rounded-xl border border-foreground/[0.06] bg-card px-3.5 py-3"
               >
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-foreground/[0.07] bg-white">
+                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-foreground/[0.07] bg-card">
                     {model.kind === 'local' ? (
-                      <Cpu className="size-3.5 text-[#4C6B55]" />
+                      <Cpu className="size-3.5 text-brand" />
                     ) : (
-                      <Cloud className="size-3.5 text-sky-600/70" />
+                      <Cloud className="size-3.5 text-sky-400/70" />
                     )}
                   </div>
                   <div className="min-w-0">
@@ -186,8 +186,8 @@ export function ArchitecturePage() {
             <CardDescription>Bounded to one retry, and only for transient failures.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-emerald-500/12 bg-emerald-500/[0.025] p-3">
-              <div className="text-[9.5px] uppercase tracking-[0.14em] text-emerald-600/60">Eligible for retry</div>
+            <div className="rounded-xl border border-emerald-500/12 bg-emerald-400/[0.025] p-3">
+              <div className="text-[9.5px] uppercase tracking-[0.14em] text-emerald-400/60">Eligible for retry</div>
               <ul className="mt-2 space-y-1.5">
                 {FALLBACK_ELIGIBLE.map((type) => (
                   <li key={type} className="font-mono text-[9.5px] text-foreground/55">
@@ -196,8 +196,8 @@ export function ArchitecturePage() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-red-500/12 bg-red-500/[0.025] p-3">
-              <div className="text-[9.5px] uppercase tracking-[0.14em] text-red-600/60">Never retried</div>
+            <div className="rounded-xl border border-red-500/12 bg-red-400/[0.025] p-3">
+              <div className="text-[9.5px] uppercase tracking-[0.14em] text-red-400/60">Never retried</div>
               <ul className="mt-2 space-y-1.5">
                 {FALLBACK_INELIGIBLE.map((type) => (
                   <li key={type} className="font-mono text-[9.5px] text-foreground/55">
@@ -206,7 +206,7 @@ export function ArchitecturePage() {
                 ))}
               </ul>
             </div>
-            <div className="sm:col-span-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
+            <div className="sm:col-span-2 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
               A fallback runs only when <span className="font-mono text-foreground/50">allow_fallback</span> is true and the
               fallback target differs from the primary. Retries are strictly capped at one attempt, so a failing
               chain cannot loop.
@@ -253,7 +253,7 @@ export function ArchitecturePage() {
               <CardDescription>Privacy defaults and credential boundaries.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
                   <Database className="size-3.5 text-foreground/45" /> Prompt storage
                 </span>
@@ -261,13 +261,13 @@ export function ArchitecturePage() {
                   {system.store_prompts ? 'enabled (local)' : 'disabled'}
                 </Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
                   <Database className="size-3.5 text-foreground/45" /> SQLite request log
                 </span>
                 <Badge variant="muted">{system.database_path_configured ? 'configured' : 'unknown'}</Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
                   <KeyRound className="size-3.5 text-foreground/45" /> Gemini key
                 </span>
@@ -275,7 +275,7 @@ export function ArchitecturePage() {
                   {system.gemini_configured ? 'present server-side' : 'missing'}
                 </Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
                   <KeyRound className="size-3.5 text-foreground/45" /> OpenAI-compatible key
                 </span>
@@ -283,7 +283,7 @@ export function ArchitecturePage() {
                   {system.openai_configured ? 'present server-side' : 'missing'}
                 </Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
                   <Globe className="size-3.5 text-foreground/45" /> Cloud execution
                 </span>
@@ -291,13 +291,13 @@ export function ArchitecturePage() {
                   {system.cloud_provider ? `enabled · ${system.cloud_provider}` : 'disabled'}
                 </Badge>
               </div>
-              <div className="flex items-start gap-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
-                <TriangleAlert className="mt-0.5 size-3 shrink-0 text-amber-600/50" />
+              <div className="flex items-start gap-2 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
+                <TriangleAlert className="mt-0.5 size-3 shrink-0 text-amber-400/50" />
                 Provider keys are read only by the backend. The React bundle uses {API_ORIGIN} and never sees
                 credentials.
               </div>
               {!system.distinct_fallback_configured && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/12 bg-amber-500/[0.025] px-3 py-2.5 text-[10px] leading-relaxed text-amber-100/45">
+                <div className="flex items-start gap-2 rounded-lg border border-amber-500/12 bg-amber-400/[0.025] px-3 py-2.5 text-[10px] leading-relaxed text-amber-100/45">
                   <TriangleAlert className="mt-0.5 size-3 shrink-0" />
                   No second distinct target is currently active. Fallback is configured but cannot rescue a
                   complete local outage until another target is enabled.
@@ -342,7 +342,7 @@ export function ArchitecturePage() {
                           'inline-flex rounded-md border px-1.5 py-0.5 font-mono text-[9px]',
                           method === 'POST'
                             ? 'border-brand/20 bg-brand/[0.07] text-brand/85'
-                            : 'border-foreground/10 bg-white text-foreground/55',
+                            : 'border-foreground/10 bg-card text-foreground/55',
                         )}
                       >
                         {method}

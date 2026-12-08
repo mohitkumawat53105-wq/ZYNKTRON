@@ -4,25 +4,25 @@
 
 @layer base {
   :root {
-    --background: 42 45% 94%;
-    --foreground: 143 8% 16%;
-    --card: 0 0% 100%;
-    --card-foreground: 143 8% 16%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 143 8% 16%;
-    --primary: 142 22% 25%;
-    --primary-foreground: 42 40% 96%;
-    --secondary: 138 11% 84%;
-    --secondary-foreground: 143 10% 20%;
-    --muted: 138 10% 87%;
-    --muted-foreground: 137 17% 36%;
-    --accent: 138 13% 86%;
-    --accent-foreground: 143 8% 16%;
-    --destructive: 2 65% 45%;
+    --background: 224 39% 5%;
+    --foreground: 214 32% 95%;
+    --card: 222 30% 9%;
+    --card-foreground: 214 32% 95%;
+    --popover: 222 30% 10%;
+    --popover-foreground: 214 32% 95%;
+    --primary: 187 86% 53%;
+    --primary-foreground: 224 45% 6%;
+    --secondary: 221 24% 14%;
+    --secondary-foreground: 214 24% 88%;
+    --muted: 221 22% 13%;
+    --muted-foreground: 217 15% 63%;
+    --accent: 221 24% 16%;
+    --accent-foreground: 214 24% 92%;
+    --destructive: 0 72% 54%;
     --destructive-foreground: 0 0% 100%;
-    --border: 45 12% 88%;
-    --input: 45 10% 84%;
-    --ring: 142 22% 25%;
+    --border: 220 18% 18%;
+    --input: 220 18% 19%;
+    --ring: 187 86% 53%;
     --radius: 1rem;
   }
 
@@ -31,7 +31,7 @@
   }
 
   html {
-    color-scheme: light;
+    color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -44,12 +44,12 @@
   }
 
   ::selection {
-    background: rgba(49, 76, 59, 0.18);
+    background: rgba(34, 211, 238, 0.24);
     color: var(--foreground);
   }
 
   *:focus-visible {
-    outline: 2px solid rgba(49, 76, 59, 0.5);
+    outline: 2px solid rgba(34, 211, 238, 0.55);
     outline-offset: 2px;
   }
 
@@ -61,13 +61,13 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(35, 48, 40, 0.22);
+    background: rgba(148, 163, 184, 0.22);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(35, 48, 40, 0.35);
+    background: rgba(148, 163, 184, 0.36);
     background-clip: content-box;
     border: 3px solid transparent;
   }
@@ -82,7 +82,7 @@
 @layer components {
   /* Subtle dotted grid used behind the hero sections. */
   .dot-grid {
-    background-image: radial-gradient(circle, rgba(49, 76, 59, 0.1) 1px, transparent 1px);
+    background-image: radial-gradient(circle, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
     background-size: 22px 22px;
     background-position: center center;
   }
@@ -93,11 +93,11 @@
   }
 
   .surface {
-    @apply rounded-[24px] bg-white shadow-card;
+    @apply rounded-[24px] bg-card shadow-card;
   }
 
   .hairline {
-    @apply border-foreground/[0.07];
+    @apply border-foreground/[0.08];
   }
 
   .text-balance {
@@ -105,7 +105,24 @@
   }
 
   .glow-text {
-    text-shadow: 0 1px 16px rgba(49, 76, 59, 0.15);
+    text-shadow: 0 1px 20px rgba(34, 211, 238, 0.28);
+  }
+
+  .brand-gradient {
+    background-image: linear-gradient(100deg, #22d3ee 0%, #4f8dff 50%, #8b5cf6 100%);
+  }
+
+  .brand-gradient-text {
+    background-image: linear-gradient(100deg, #22d3ee 0%, #4f8dff 48%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .brand-ring {
+    box-shadow:
+      0 0 0 1px rgba(79, 141, 255, 0.22),
+      0 18px 60px -28px rgba(34, 211, 238, 0.45);
   }
 
   .no-scrollbar {
@@ -125,7 +142,7 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
     animation: shimmer 1.6s infinite;
   }
 
@@ -160,7 +177,7 @@
     @apply list-decimal;
   }
   .markdown code {
-    @apply rounded bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[12px] text-primary;
+    @apply rounded bg-foreground/[0.07] px-1.5 py-0.5 font-mono text-[12px] text-brand;
   }
   .markdown pre {
     @apply mb-3 overflow-x-auto rounded-xl border border-foreground/10 bg-foreground/[0.04] p-4;

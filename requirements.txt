@@ -1,4 +1,4 @@
-# RouteLLM Dependencies (pinned)
+# MavRoutiq Dependencies (pinned)
 # Direct dependencies, pinned to the versions validated by the test suite
 # (56 backend tests). For a byte-reproducible install (Docker uses this),
 # see requirements.lock.txt.

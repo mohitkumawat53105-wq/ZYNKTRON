@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/outfit'
 import './index.css'
 
 import App from './App.tsx'

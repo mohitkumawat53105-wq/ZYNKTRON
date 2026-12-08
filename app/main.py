@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 
 from app import __version__
 from app.api.auth import ApiAuthMiddleware
@@ -27,13 +28,13 @@ async def lifespan(application: FastAPI):
     Application lifespan — runs on startup and shutdown.
     """
     # ASCII-only logs avoid Windows cp1252 UnicodeEncodeError crashes.
-    print(f"[RouteLLM] v{__version__} starting up...")
+    print(f"[MavRoutiq] v{__version__} starting up...")
     yield
-    print("[RouteLLM] shutting down...")
+    print("[MavRoutiq] shutting down...")
 
 
 app = FastAPI(
-    title="RouteLLM",
+    title="MavRoutiq",
     description="Intelligent Multi-Model Routing and Optimization System",
     version=__version__,
     lifespan=lifespan,
@@ -68,6 +69,12 @@ class SpaHtmlMiddleware:
     preflights, and the static shell stays reachable without a bearer token
     (a browser cannot attach one to a navigation) while every API call the
     shell makes afterwards is still token-checked.
+
+    Colliding paths (/models, /history, /analytics, /experiments) return a
+    different entity based on Accept. They must say so with ``Vary: Accept``
+    and must not be stored: otherwise a browser that cached the HTML shell
+    for /experiments can replay it for the dashboard's own JSON fetch, which
+    is exactly the failure that made the Experiments page render empty.
     """
 
     def __init__(self, app) -> None:
@@ -79,8 +86,21 @@ class SpaHtmlMiddleware:
             accept = b" ".join(
                 value for key, value in scope.get("headers", ()) if key == b"accept"
             ).decode("latin-1", "replace")
-            if path in _SPA_ROUTES and "text/html" in accept:
-                await FileResponse(UI_SHELL)(scope, receive, send)
+            if path in _SPA_ROUTES:
+                async def send_with_cache_headers(message):
+                    if message["type"] == "http.response.start":
+                        headers = MutableHeaders(scope=message)
+                        vary = headers.get("vary", "")
+                        parts = [part.strip().lower() for part in vary.split(",") if part.strip()]
+                        if "accept" not in parts:
+                            headers["vary"] = f"{vary}, Accept" if vary else "Accept"
+                        headers["cache-control"] = "no-store"
+                    await send(message)
+
+                if "text/html" in accept:
+                    await FileResponse(UI_SHELL)(scope, receive, send_with_cache_headers)
+                else:
+                    await self.app(scope, receive, send_with_cache_headers)
                 return
         await self.app(scope, receive, send)
 
@@ -125,4 +145,9 @@ if UI_AVAILABLE:
             # Refuse path traversal (e.g. ../../.env) before touching disk.
             if candidate.is_relative_to(FRONTEND_DIST.resolve()) and candidate.is_file():
                 return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+        # The shell points at content-hashed assets; never let a client pin an
+        # old shell across a deploy. Unknown UI paths also vary on Accept.
+        return FileResponse(
+            FRONTEND_DIST / "index.html",
+            headers={"Cache-Control": "no-store", "Vary": "Accept"},
+        )

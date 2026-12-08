@@ -1,5 +1,5 @@
 """
-RouteLLM — Centralized configuration.
+MavRoutiq — Centralized configuration.
 
 All settings are loaded from environment variables (via .env file).
 No secrets are hardcoded. Every setting has a sensible default so the
@@ -87,7 +87,7 @@ class Settings:
     API_PORT: int = _env_int("API_PORT", 8000)
     REQUEST_TIMEOUT_SECONDS: int = _env_int("REQUEST_TIMEOUT_SECONDS", 120)
     MAX_PROMPT_LENGTH: int = _env_int("MAX_PROMPT_LENGTH", 4000)
-    DATABASE_PATH: str = os.getenv("DATABASE_PATH", str(_PROJECT_ROOT / "data" / "routellm.db"))
+    DATABASE_PATH: str = os.getenv("DATABASE_PATH", str(_PROJECT_ROOT / "data" / "mavroutiq.db"))
 
     # ── Generation defaults ─────────────────────────────────
     DEFAULT_TEMPERATURE: float = _env_float("DEFAULT_TEMPERATURE", 0.2)

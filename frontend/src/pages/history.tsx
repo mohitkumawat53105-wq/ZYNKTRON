@@ -131,7 +131,7 @@ export function HistoryPage() {
       />
 
       {systemQuery.data && !systemQuery.data.store_prompts && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-500/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-200/60">
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-400/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-200/60">
           <ShieldQuestion className="mt-0.5 size-3.5 shrink-0" />
           Prompt text storage is disabled. History still records routing metadata, latency, tokens, and errors.
           Set <span className="font-mono">STORE_PROMPTS=true</span> on the server for a local demo to search prompts.
@@ -361,7 +361,7 @@ export function HistoryPage() {
               <div className="mt-5 space-y-4">
                 <div>
                   <div className="mb-1.5 text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Prompt</div>
-                  <div className="rounded-xl border border-foreground/[0.07] bg-white p-3 text-[12px] leading-relaxed text-foreground/70">
+                  <div className="rounded-xl border border-foreground/[0.07] bg-card p-3 text-[12px] leading-relaxed text-foreground/70">
                     {selected.prompt ?? (
                       <span className="italic text-foreground/45">
                         Prompt text was not stored for this request.
@@ -371,7 +371,7 @@ export function HistoryPage() {
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-card p-3">
                     <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Classification</div>
                     <div className="mt-1.5 flex items-center gap-2">
                       <CategoryBadge category={selected.category} />
@@ -382,27 +382,27 @@ export function HistoryPage() {
                       )}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-card p-3">
                     <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Mode</div>
                     <div className="mt-1.5 text-[11.5px] text-foreground/65">{titleCase(selected.routing_mode)}</div>
                   </div>
-                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-card p-3">
                     <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Selected target</div>
                     <div className="mt-1.5 font-mono text-[10.5px] text-foreground/65">
                       {selected.selected_provider}:{selected.selected_model}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-card p-3">
                     <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Final target</div>
                     <div className="mt-1.5 font-mono text-[10.5px] text-foreground/65">
                       {selected.final_provider}:{selected.final_model}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-card p-3">
                     <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Latency</div>
                     <div className="mt-1.5 font-mono text-[11px] text-foreground/65">{formatMs(selected.latency_ms)}</div>
                   </div>
-                  <div className="rounded-xl border border-foreground/[0.06] bg-white p-3">
+                  <div className="rounded-xl border border-foreground/[0.06] bg-card p-3">
                     <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Tokens</div>
                     <div className="mt-1.5 font-mono text-[11px] text-foreground/65">
                       {selected.input_tokens ?? '—'} in · {selected.output_tokens ?? '—'} out
@@ -412,14 +412,14 @@ export function HistoryPage() {
 
                 <div>
                   <div className="mb-1.5 text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Routing reason</div>
-                  <p className="rounded-xl border border-foreground/[0.06] bg-white p-3 text-[11.5px] leading-relaxed text-foreground/50">
+                  <p className="rounded-xl border border-foreground/[0.06] bg-card p-3 text-[11.5px] leading-relaxed text-foreground/50">
                     {selected.routing_reason}
                   </p>
                 </div>
 
                 {selected.error_type && (
-                  <div className="rounded-xl border border-red-500/15 bg-red-500/[0.035] p-3">
-                    <div className="font-mono text-[10.5px] text-red-600/80">{selected.error_type}</div>
+                  <div className="rounded-xl border border-red-500/15 bg-red-400/[0.035] p-3">
+                    <div className="font-mono text-[10.5px] text-red-400/80">{selected.error_type}</div>
                     <p className="mt-1 text-[10.5px] leading-relaxed text-foreground/50">
                       This request failed at the provider layer. The error type is recorded exactly as raised
                       by the server.
@@ -427,7 +427,7 @@ export function HistoryPage() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-foreground/[0.05] bg-white px-3 py-2">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
                   <span className="truncate font-mono text-[10px] text-foreground/45">{selected.id}</span>
                   <Button variant="ghost" size="sm" onClick={() => copyId(selected.id)}>
                     <Copy className="size-3" /> Copy ID

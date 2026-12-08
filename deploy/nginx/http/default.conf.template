@@ -1,4 +1,4 @@
-# RouteLLM nginx template — HTTP profile (local demo, or a deployment
+# MavRoutiq nginx template — HTTP profile (local demo, or a deployment
 # terminated by an external TLS layer). Rendered by the official image's
 # envsubst entrypoint: ${API_TOKEN} is the only placeholder, and it is
 # always defined by docker-compose.

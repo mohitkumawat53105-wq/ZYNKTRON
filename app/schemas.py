@@ -1,5 +1,5 @@
 """
-RouteLLM — Shared Pydantic schemas.
+MavRoutiq — Shared Pydantic schemas.
 
 These are the contracts that every component codes against.
 API request/response models, internal data classes, and

@@ -1,5 +1,5 @@
 """
-RouteLLM — Streamlit Interactive Web Application.
+MavRoutiq — Streamlit Interactive Web Application.
 
 Provides:
 1. Main Router Chat Interface with real-time routing explanation & latency metrics.
@@ -27,7 +27,7 @@ from app.config import settings
 
 # Page configuration
 st.set_page_config(
-    page_title="RouteLLM — Multi-Model Router",
+    page_title="MavRoutiq — Multi-Model Router",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -127,7 +127,7 @@ def get_analytics() -> dict:
 # ── Sidebar ─────────────────────────────────────────────────
 
 with st.sidebar:
-    st.title("⚡ RouteLLM")
+    st.title("⚡ MavRoutiq")
     st.caption("Intelligent Multi-Model Routing System")
     st.divider()
 
@@ -172,7 +172,7 @@ tab_chat, tab_analytics, tab_history, tab_about = st.tabs([
 
 with tab_chat:
     st.header("Prompt Routing & Execution")
-    st.write("Submit a prompt below. RouteLLM will automatically classify the task category and dispatch to the optimal model.")
+    st.write("Submit a prompt below. MavRoutiq will automatically classify the task category and dispatch to the optimal model.")
 
     col1, col2 = st.columns([3, 1])
 
@@ -359,7 +359,7 @@ with tab_history:
 # ── Tab 4: Architecture & Design ────────────────────────────
 
 with tab_about:
-    st.header("RouteLLM System Architecture")
+    st.header("MavRoutiq System Architecture")
     st.markdown("""
     ### Pipeline Workflow
     ```

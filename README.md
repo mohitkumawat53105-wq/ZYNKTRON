@@ -1,8 +1,8 @@
-# RouteLLM — Intelligent Multi-Model Routing and Optimization System
+# MavRoutiq — Intelligent LLM Routing
 
-RouteLLM is an intelligent LLM request router that automatically analyzes incoming user prompts, determines their task category, selects the most suitable available LLM (local or cloud), generates responses with bounded fallback, and tracks latency, success rates, and performance analytics.
+MavRoutiq is an intelligent LLM request router that automatically analyzes incoming user prompts, determines their task category, selects the most suitable available LLM (local or cloud), generates responses with bounded fallback, and tracks latency, success rates, and performance analytics.
 
-Instead of requiring users to guess and manually select an AI model for every request, RouteLLM makes this decision automatically while still providing manual override and complete decision transparency.
+Instead of requiring users to guess and manually select an AI model for every request, MavRoutiq makes this decision automatically while still providing manual override and complete decision transparency.
 
 ---
 
@@ -66,7 +66,7 @@ User Prompt (React Dashboard / Streamlit / REST API)
 ## 3. Repository Structure
 
 ```text
-RouteLLM/
+MavRoutiq/
 ├── app/
 │   ├── __init__.py
 │   ├── config.py                # Environment & settings loader
@@ -153,9 +153,9 @@ RouteLLM/
 
 ## 5. Quick-Start Guide (Windows PowerShell)
 
-### Step 1: Clone and Navigate
+### Step 1: Navigate to the project
 ```powershell
-cd C:\Users\ASUS\.gemini\antigravity\scratch\RouteLLM
+cd path\to\MavRoutiq
 ```
 
 ### Step 2: Virtual Environment & Dependencies
@@ -170,7 +170,7 @@ Copy `.env.example` to `.env`:
 ```powershell
 Copy-Item .env.example .env
 ```
-*(Optional: add `GEMINI_API_KEY` from Google AI Studio, or `OPENAI_API_KEY` + `OPENAI_BASE_URL` for any OpenAI-compatible provider (OpenAI, OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). RouteLLM works 100% offline with Ollama if both are left blank. Keep `*_ENABLED=false` unless billing/quota for the key is confirmed.)*
+*(Optional: add `GEMINI_API_KEY` from Google AI Studio, or `OPENAI_API_KEY` + `OPENAI_BASE_URL` for any OpenAI-compatible provider (OpenAI, OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). MavRoutiq works 100% offline with Ollama if both are left blank. Keep `*_ENABLED=false` unless billing/quota for the key is confirmed.)*
 
 Relevant runtime flags:
 
@@ -265,25 +265,25 @@ Two links, two behaviors — same app:
 
 **8A — Permanent public URL on your PC (free, 2 min):**
 1. Sign up at <https://dashboard.ngrok.com> (free plan: one static dev domain + monthly traffic caps).
-2. Copy **Your Authtoken**, and under **Domains → New +** claim your free dev domain (e.g. `my-routellm.ngrok-free.app`).
+2. Copy **Your Authtoken**, and under **Domains → New +** claim your free dev domain (e.g. `my-mavroutiq.ngrok-free.app`).
 3. Put both in your git-ignored `.env`:
    ```powershell
    NGROK_AUTHTOKEN=2abc...      # Your Authtoken
-   NGROK_DOMAIN=my-routellm.ngrok-free.app
+   NGROK_DOMAIN=my-mavroutiq.ngrok-free.app
    ```
 4. Run `.\start-website.ps1` — it prints the **same URL every time**. (Delete the two lines to fall back to the rotating quick tunnel.)
 
 **8B — Always-on cloud instance (free, works when your PC is off):**
-1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/RouteLLM.git && git push -u origin main` (auth via `gh auth login` or a PAT).
+1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/MavRoutiq.git && git push -u origin main` (auth via `gh auth login` or a PAT).
 2. Render dashboard → **New → Blueprint** → select the repo. Render reads `render.yaml`.
 3. When prompted, paste `OPENAI_API_KEY` (your `nvapi-…` NIM key). Deploy (~5 min: builds the Docker image, including the UI).
-4. You get a permanent `https://routellm-*.onrender.com` URL. Set `OPENAI_ENABLED=true`, `CLOUD_PROVIDER=openai` come from the blueprint — nothing else to configure.
+4. You get a permanent `https://mavroutiq-*.onrender.com` URL. Set `OPENAI_ENABLED=true`, `CLOUD_PROVIDER=openai` come from the blueprint — nothing else to configure.
 
 Notes for 8B:
 - The cloud instance has no Ollama, so the Models page honestly shows the local target as unavailable; general/summarization prompts whose primary target is local **automatically retry on NIM** (bounded fallback, `app/router/fallback.py`).
 - Free Render sleeps after 15 min without traffic (cold wake ≈ 1 min). Keep it warm with a free ping every 10 minutes (e.g. <https://cron-job.org>) hitting `/health`.
 - The URL is public: anyone who has it can spend your NIM quota (keys stay server-side either way). Keep the link unlisted and set a spend limit on the NIM key.
-- The Docker image is self-contained (`docker build -t routellm . && docker run -p 8000:8000 routellm` works anywhere: LAN box, VPS, Oracle always-free VM).
+- The Docker image is self-contained (`docker build -t mavroutiq . && docker run -p 8000:8000 mavroutiq` works anywhere: LAN box, VPS, Oracle always-free VM).
 
 ---
 
@@ -390,7 +390,7 @@ How the pieces fit together:
 - **Same-origin API.** The frontend is built with `VITE_API_BASE_URL=/api`;
   nginx strips the prefix and proxies to the API. `UVICORN_ROOT_PATH=/api`
   keeps the Swagger UI (`/api/docs`) and OpenAPI `servers` entry correct.
-- **Persistence.** The `routellm-data` volume holds the SQLite history and is
+- **Persistence.** The `mavroutiq-data` volume holds the SQLite history and is
   seeded with `data/evaluation/` (Experiments page) on first start. `docker
   compose down -v` resets it.
 - **Pinned dependencies.** `requirements.txt` pins direct dependencies;
@@ -405,7 +405,7 @@ before — authentication is opt-in via `API_AUTH_TOKEN` and disabled when unset
 ## 9. Limitations & Honest Engineering Notes
 - Local inference latency depends directly on GPU VRAM availability and hardware offload. Warm runs still take several seconds.
 - Rule-based classification can be sensitive to rare phrasing, while small-sample ML models require careful probability calibration.
-- RouteLLM logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
+- MavRoutiq logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
 - Gemini may reject generation with HTTP 403 even when the key and model metadata are valid. `GEMINI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. The same applies to the OpenAI-compatible provider (`OPENAI_ENABLED=false`): when Gemini is unusable, set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_ENABLED=true` to route cloud traffic through a different model instead.
 - A provider failure is returned as HTTP 200 with `status: "failure"` and an error type. The React UI treats that as a failure; it never masks provider errors as success.
 - Fallback is capped at one attempt and requires a genuinely distinct configured target. With only one usable local target, a local outage cannot be rescued.

@@ -18,12 +18,12 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-foreground/[0.08] bg-white px-6 text-center',
+        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-foreground/[0.08] bg-card px-6 text-center',
         compact ? 'py-8' : 'py-14',
         className,
       )}
     >
-      <div className="mb-4 flex size-10 items-center justify-center rounded-full border border-foreground/[0.07] bg-white">
+      <div className="mb-4 flex size-10 items-center justify-center rounded-full border border-foreground/[0.08] bg-white/[0.03]">
         <Icon className={cn('text-foreground/45', compact ? 'size-4' : 'size-[18px]')} />
       </div>
       <h3 className="text-[13.5px] font-medium text-foreground/80">{title}</h3>
@@ -35,9 +35,9 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/15 bg-red-500/[0.035] px-6 py-12 text-center">
-      <div className="mb-4 flex size-10 items-center justify-center rounded-full border border-red-500/20 bg-red-500/[0.07]">
-        <AlertTriangle className="size-[18px] text-red-600/80" />
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-red-400/15 bg-red-400/[0.035] px-6 py-12 text-center">
+      <div className="mb-4 flex size-10 items-center justify-center rounded-full border border-red-400/20 bg-red-400/[0.07]">
+        <AlertTriangle className="size-[18px] text-red-400/80" />
       </div>
       <h3 className="text-[13.5px] font-medium text-foreground/85">Could not load data</h3>
       <p className="mt-1.5 max-w-md text-[12px] leading-relaxed text-foreground/55">{message}</p>

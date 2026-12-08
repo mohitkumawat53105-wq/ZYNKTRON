@@ -76,6 +76,6 @@ describe('api client', () => {
     )
 
     await expect(fetchHistory({ limit: 1 })).rejects.toBeInstanceOf(ApiError)
-    await expect(fetchHistory({ limit: 1 })).rejects.toThrow(/Cannot reach the RouteLLM API/)
+    await expect(fetchHistory({ limit: 1 })).rejects.toThrow(/Cannot reach the MavRoutiq API/)
   })
 })

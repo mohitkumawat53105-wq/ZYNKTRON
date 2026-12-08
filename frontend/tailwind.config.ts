@@ -45,8 +45,10 @@ export default {
           foreground: 'hsl(var(--card-foreground))',
         },
         brand: {
-          DEFAULT: '#314C3B',
-          soft: 'rgba(49, 76, 59, 0.12)',
+          DEFAULT: '#22D3EE',
+          soft: 'rgba(34, 211, 238, 0.12)',
+          blue: '#4F8DFF',
+          violet: '#8B5CF6',
         },
       },
       borderRadius: {
@@ -57,16 +59,21 @@ export default {
       },
       fontFamily: {
         sans: ['Inter Variable', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['Outfit Variable', 'Outfit', 'Inter Variable', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono Variable', 'JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       letterSpacing: {
         tightest: '-0.045em',
       },
+      backgroundImage: {
+        'brand-gradient': 'linear-gradient(100deg, #22D3EE 0%, #4F8DFF 50%, #8B5CF6 100%)',
+        'brand-gradient-soft': 'linear-gradient(135deg, rgba(34,211,238,0.12), rgba(139,92,246,0.10))',
+      },
       boxShadow: {
-        panel: '0 32px 64px -32px rgba(35, 48, 40, 0.3)',
-        card: '0 1px 2px rgba(35, 48, 40, 0.05), 0 18px 40px -18px rgba(35, 48, 40, 0.2)',
-        float: '0 2px 6px rgba(35, 48, 40, 0.06), 0 28px 56px -24px rgba(35, 48, 40, 0.24)',
-        glow: '0 0 0 1px rgba(49, 76, 59, 0.16), 0 12px 32px -16px rgba(49, 76, 59, 0.45)',
+        panel: '0 32px 80px -32px rgba(0, 0, 0, 0.7)',
+        card: '0 1px 2px rgba(0, 0, 0, 0.35), 0 20px 48px -24px rgba(0, 0, 0, 0.65)',
+        float: '0 2px 8px rgba(0, 0, 0, 0.4), 0 32px 64px -28px rgba(0, 0, 0, 0.7)',
+        glow: '0 0 0 1px rgba(79, 141, 255, 0.2), 0 16px 48px -18px rgba(34, 211, 238, 0.4)',
       },
       keyframes: {
         'fade-up': {

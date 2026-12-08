@@ -1,4 +1,4 @@
-# RouteLLM image — API plus the built React dashboard, one container.
+# MavRoutiq image — API plus the built React dashboard, one container.
 # Reproducible: the API stage installs the exact environment validated by
 # the test suite (requirements.lock.txt). Build context is the repository root.
 #
@@ -29,37 +29,39 @@ RUN npm run build
 # ── Stage 2: API runtime ────────────────────────────────────────────
 FROM python:3.14-slim
 
-WORKDIR /srv/routellm
+WORKDIR /srv/mavroutiq
 
 # Dependencies first for layer caching. The lock file is a full pip freeze,
 # so the image matches the development environment byte-for-byte.
 COPY requirements.lock.txt ./
 RUN pip install --no-cache-dir -r requirements.lock.txt
 
+# Non-root runtime. The account must exist before COPY --chown can resolve
+# it by name. data/ must stay writable (SQLite creates the database, WAL and
+# shm files next to the baked-in evaluation reports).
+RUN useradd --create-home --uid 10001 mavroutiq \
+    && mkdir -p /srv/mavroutiq/data
+
 # Application code plus the read-only assets the API serves:
 #   data/evaluation/  -> Experiments page (real benchmark reports)
 #   models/           -> trained classifier (falls back to rules if absent)
-COPY --chown=routellm:routellm app/ ./app/
-COPY --chown=routellm:routellm data/evaluation/ ./data/evaluation/
-COPY --chown=routellm:routellm models/ ./models/
+COPY --chown=mavroutiq:mavroutiq app/ ./app/
+COPY --chown=mavroutiq:mavroutiq data/evaluation/ ./data/evaluation/
+COPY --chown=mavroutiq:mavroutiq models/ ./models/
 
 # The built dashboard. app/main.py serves frontend/dist when present, with an
 # index.html fallback (and an Accept-based shell middleware) so browser refresh
 # works on deep links such as /playground or /history.
-COPY --from=frontend --chown=routellm:routellm /build/frontend/dist ./frontend/dist
+COPY --from=frontend --chown=mavroutiq:mavroutiq /build/frontend/dist ./frontend/dist
 
-# Non-root runtime. data/ must stay writable (SQLite creates the database,
-# WAL and shm files next to the baked-in evaluation reports), everything
-# else is read-only.
-RUN useradd --create-home --uid 10001 routellm \
-    && chmod 777 /srv/routellm/data
+RUN chmod 777 /srv/mavroutiq/data
 
 ENV API_HOST=0.0.0.0 \
     API_PORT=8000 \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-USER routellm
+USER mavroutiq
 EXPOSE 8000
 
 # /health is always unauthenticated, so probes work with auth enabled too.

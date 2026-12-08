@@ -1,4 +1,4 @@
-# RouteLLM — containerized deployment.
+# MavRoutiq — containerized deployment.
 #
 #   docker compose up --build              API + React UI behind nginx (HTTP)
 #   NGINX_TEMPLATE=tls docker compose up    TLS profile — certs required
@@ -7,14 +7,14 @@
 # Secrets are read from .env (git-ignored): API_AUTH_TOKEN, GEMINI_API_KEY.
 # The browser never receives API_AUTH_TOKEN — nginx injects it at the edge.
 
-name: routellm
+name: mavroutiq
 
 services:
   api:
     build:
       context: .
       dockerfile: Dockerfile
-    image: routellm-api:0.1.0
+    image: mavroutiq-api:0.1.0
     restart: unless-stopped
     environment:
       API_HOST: 0.0.0.0
@@ -45,15 +45,15 @@ services:
       REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-120}
       DEFAULT_CLASSIFIER: ${DEFAULT_CLASSIFIER:-rule_based}
       # Fixed container paths (see Dockerfile).
-      DATABASE_PATH: /srv/routellm/data/routellm.db
-      ML_MODEL_PATH: /srv/routellm/models/classifier.joblib
+      DATABASE_PATH: /srv/mavroutiq/data/mavroutiq.db
+      ML_MODEL_PATH: /srv/mavroutiq/models/classifier.joblib
     ports:
       # Loopback only — the public entry point is the web service.
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
       # Named volume: seeded with data/evaluation/ from the image on first
       # run, then persists the SQLite history across container updates.
-      - routellm-data:/srv/routellm/data
+      - mavroutiq-data:/srv/mavroutiq/data
     extra_hosts:
       # Reach an Ollama running on the host (Linux; Docker Desktop on
       # Windows/macOS provides this name natively).
@@ -62,7 +62,7 @@ services:
   web:
     build:
       context: ./frontend
-    image: routellm-web:0.1.0
+    image: mavroutiq-web:0.1.0
     restart: unless-stopped
     depends_on:
       api:
@@ -90,5 +90,5 @@ services:
       - ollama-models:/root/.ollama
 
 volumes:
-  routellm-data:
+  mavroutiq-data:
   ollama-models:
