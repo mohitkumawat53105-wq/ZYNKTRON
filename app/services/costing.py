@@ -61,11 +61,3 @@ def baseline_cost_usd(
         return actual_cost_usd(provider, model, input_tokens, output_tokens)
     cost = strongest.cost_per_request_usd(int(input_tokens), int(output_tokens))
     return None if cost is None else round(cost, 8)
-
-
-def strongest_target() -> tuple[str, str] | None:
-    """(provider, model) of the strongest configured target, if any."""
-    strongest = strongest_profile(build_registry())
-    if strongest is None:
-        return None
-    return strongest.provider, strongest.model

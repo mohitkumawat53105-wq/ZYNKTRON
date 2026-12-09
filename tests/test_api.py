@@ -331,8 +331,8 @@ class TestUiShellServing:
         assert "records" in payload and "total" in payload
 
     def test_default_accept_header_still_reaches_the_api(self, client):
-        # httpx (and curl, and the Streamlit dashboard) send Accept: */*,
-        # which must never be mistaken for a browser page load.
+        # httpx and curl send Accept: */*, which must never be mistaken for
+        # a browser page load.
         response = client.get("/models", headers={"Accept": "*/*"})
         assert response.status_code == 200
         assert "models" in response.json()

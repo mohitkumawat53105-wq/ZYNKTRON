@@ -107,10 +107,3 @@ export function truncate(value: string, length = 120): string {
   if (value.length <= length) return value
   return `${value.slice(0, length - 1).trimEnd()}…`
 }
-
-export function slugToLabel(slug: string): string {
-  return slug
-    .split('-')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-}

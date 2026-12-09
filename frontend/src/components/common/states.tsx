@@ -58,7 +58,3 @@ export function LoadingState({ label = 'Loading data' }: { label?: string }) {
     </div>
   )
 }
-
-export function InlineSpinner({ className }: { className?: string }) {
-  return <Loader2 className={cn('size-4 animate-spin', className)} />
-}

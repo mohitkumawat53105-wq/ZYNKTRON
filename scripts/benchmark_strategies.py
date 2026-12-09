@@ -412,14 +412,16 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
     input_tokens_total = sum(r["input_tokens"] or 0 for r in records)
     output_tokens_total = sum(r["output_tokens"] or 0 for r in records)
 
-    all_priced = len(costs) == len(records)
+    # Sum only calls that have both token counts and a known price. Unpriced
+    # calls stay excluded rather than imputed; priced_calls/sample_count is
+    # reported alongside the total so the coverage is explicit.
     summary = {
         "strategy": strategy,
         "label": STRATEGY_LABELS[strategy],
         "sample_count": len(records),
         "total_input_tokens": input_tokens_total,
         "total_output_tokens": output_tokens_total,
-        "total_cost_usd": round(sum(costs), 6) if all_priced else None,
+        "total_cost_usd": round(sum(costs), 6) if costs else None,
         "priced_calls": len(costs),
         "unpriced_calls": len(records) - len(costs),
         "avg_latency_ms": round(mean(latencies), 2) if latencies else 0.0,
@@ -438,7 +440,8 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
         "details": records,
     }
     print(
-        f"  cost={summary['total_cost_usd']} avg_lat={summary['avg_latency_ms']}ms "
+        f"  cost={summary['total_cost_usd']} ({len(costs)}/{len(records)} priced) "
+        f"avg_lat={summary['avg_latency_ms']}ms "
         f"p95={summary['p95_latency_ms']}ms quality={summary['avg_quality_score']} "
         f"judge={summary['avg_judge_score']} acc={summary['classification_accuracy']} "
         f"fallback={summary['fallback_rate_pct']}% esc={summary['escalation_rate_pct']}%"
@@ -491,12 +494,22 @@ def build_report(summaries: list[dict], prompts: list[dict], args: argparse.Name
         "routing strategies keep the API's bounded single-retry fallback.",
         f"Sample size: {len(prompts)} prompts from data/evaluation/dataset.json "
         "— rerun with --max-prompts 500+ for publication-grade intervals.",
+        "Total cost sums priced calls only; unpriced calls are excluded, never "
+        "imputed. Read priced_calls against sample_count before comparing spend.",
         "The router's own inference runs locally (TF-IDF + logistic regression): "
         "$0 API cost, with measured per-request latency in "
         "router_overhead_avg_ms. It is NOT free in wall-clock time.",
         "Classification accuracy measures category prediction only; routing "
         "effectiveness is judged by answer quality and cost together.",
     ]
+    failed = [s for s in summaries if s["success_rate_pct"] < 50.0]
+    if failed:
+        caveats.append(
+            "These strategies failed most calls in this run: "
+            + ", ".join(f"{s['strategy']} ({s['success_rate_pct']}%)" for s in failed)
+            + ". Read the error details before drawing routing conclusions; "
+            "provider outages and rate limits can dominate the comparison."
+        )
     if strong_summary and strong_summary["strategy"] and len(build_registry()) < 2:
         caveats.append(
             "Only one target was configured for this run — strategies are "

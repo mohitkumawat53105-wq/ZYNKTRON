@@ -98,7 +98,6 @@ class Settings:
     # Shared bearer token for the HTTP API. Empty (the default) disables
     # authentication so local development and the existing test suite keep
     # working unchanged. Set it for any network-exposed deployment: the
-    # Streamlit dashboard sends it from settings.api_auth_headers, and the
     # secured nginx profile injects it at the edge so the browser never
     # sees the backend token.
     API_AUTH_TOKEN: str = os.getenv("API_AUTH_TOKEN", "")
@@ -107,8 +106,7 @@ class Settings:
     CORS_ORIGINS: str = os.getenv(
         "CORS_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,"
-        "http://localhost:4173,http://127.0.0.1:4173,"
-        "http://localhost:8501,http://127.0.0.1:8501",
+        "http://localhost:4173,http://127.0.0.1:4173",
     )
 
     # ── Classifier ──────────────────────────────────────────
@@ -177,16 +175,6 @@ class Settings:
     def auth_enabled(self) -> bool:
         """True only when a non-empty API token has been configured."""
         return bool(self.API_AUTH_TOKEN.strip())
-
-    @property
-    def api_auth_headers(self) -> dict[str, str]:
-        """Bearer headers internal HTTP clients must attach when auth is on."""
-        token = self.API_AUTH_TOKEN.strip()
-        return {"Authorization": f"Bearer {token}"} if token else {}
-
-    @property
-    def api_base_url(self) -> str:
-        return f"http://{self.API_HOST}:{self.API_PORT}"
 
 
 # Singleton — import this everywhere

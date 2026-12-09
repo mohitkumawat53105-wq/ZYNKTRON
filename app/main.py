@@ -53,7 +53,7 @@ UI_AVAILABLE = UI_SHELL.is_file()
 # /experiments) share their path with a real API endpoint, so the request's
 # Accept header decides who answers: a browser address-bar load or refresh
 # sends Accept: text/html and must receive the app shell, while JSON clients
-# (the React bundle, curl, the Streamlit dashboard) keep hitting the API.
+# (the React bundle and curl) keep hitting the API.
 _SPA_ROUTES = frozenset(
     {"/", "/overview", "/playground", "/models", "/analytics", "/history", "/experiments", "/architecture"}
 )
@@ -111,7 +111,7 @@ app.add_middleware(ApiAuthMiddleware)
 if UI_AVAILABLE:
     app.add_middleware(SpaHtmlMiddleware)
 
-# Allow the local React dev server and Streamlit to call the API.
+# Allow the local React dev servers to call the API.
 # Keep this explicit rather than a wildcard so browser credential rules and
 # future deployments stay predictable.
 app.add_middleware(

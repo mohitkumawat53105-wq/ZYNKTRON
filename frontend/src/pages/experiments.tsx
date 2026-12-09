@@ -590,6 +590,11 @@ export function ExperimentsPage() {
                               </td>
                               <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/65">
                                 {row.total_cost_usd !== null ? formatUsd(row.total_cost_usd) : '—'}
+                                {row.unpriced_calls > 0 && (
+                                  <div className="mt-0.5 text-[9px] font-normal text-amber-300/60">
+                                    {row.priced_calls}/{row.sample_count} priced
+                                  </div>
+                                )}
                               </td>
                               <td
                                 className={cn(

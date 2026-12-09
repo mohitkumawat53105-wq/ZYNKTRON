@@ -9,7 +9,7 @@ Instead of requiring users to guess and manually select an AI model for every re
 ## 1. System Architecture
 
 ```
-User Prompt (React Dashboard / Streamlit / REST API)
+User Prompt (React Dashboard / REST API)
        │
        ▼
  Fast API Backend (`POST /route`)
@@ -47,13 +47,12 @@ User Prompt (React Dashboard / Streamlit / REST API)
 |---|---|---|
 | Core Language | Python 3.11+ (tested on Python 3.14) | Universal compatibility |
 | Backend API | FastAPI + Uvicorn | High-performance async REST framework |
-| Frontend UI | React 19 + Vite + Tailwind CSS + Recharts | Primary dashboard: playground, registry, analytics, history, experiments |
-| Legacy UI | Streamlit | Retained until React reaches full parity |
+| Frontend UI | React 19 + Vite + Tailwind CSS + Recharts | Dashboard: playground, registry, analytics, history, experiments |
 | Local LLM Engine | Ollama (`qwen3.5:4b`) | Fits within 4 GB VRAM budget; supports CPU fallback |
 | Cloud LLM | NVIDIA NIM (`nvidia/nemotron-3-ultra-550b-a55b`) | Optional cloud reasoning target |
 | Machine Learning | Scikit-learn (TF-IDF + Logistic Regression) | Lightweight, interpretable classifier |
 | Storage & Logging | SQLite | Zero-infrastructure local database |
-| Data Processing | Pandas | Analytics aggregation |
+| Data Processing | Pandas | Offline evaluation table aggregation |
 | Testing | Pytest + HTTPX | Automated unit & integration testing |
 
 ### Hardware Fit (NVIDIA RTX 3050 Laptop 4GB VRAM & CPU)
@@ -97,8 +96,6 @@ MavRoutiq/
 │   └── storage/
 │       ├── __init__.py
 │       └── database.py          # SQLite repository & metrics engine
-├── dashboard/
-│   └── app.py                   # Legacy Streamlit UI
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/               # Overview, Playground, Models, Analytics, History, Experiments, Architecture
@@ -223,12 +220,6 @@ npm.cmd install
 npm.cmd run dev
 ```
 UI Dashboard: `http://localhost:5173`
-
-**Optional — Legacy Streamlit UI:**
-```powershell
-.venv\Scripts\streamlit run dashboard/app.py
-```
-Legacy dashboard: `http://localhost:8501`
 
 ### Step 7: Serve as a Website (any device)
 `npm run build` writes `frontend/dist`, and FastAPI then serves the UI **and** the API from one process — one port, one origin, no CORS:
