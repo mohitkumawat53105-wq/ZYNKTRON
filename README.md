@@ -172,6 +172,8 @@ Copy-Item .env.example .env
 ```
 *(Optional: add `OPENAI_API_KEY` for NVIDIA NIM, or point `OPENAI_BASE_URL` + `OPENAI_MODEL` at any OpenAI-compatible provider (OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). MavRoutiq works 100% offline with Ollama if the cloud key is left blank. Keep `OPENAI_ENABLED=false` unless cloud credit is confirmed.)*
 
+**Bring your own key (BYOK).** You can also leave the server key blank and paste a key into **Models → Use your own NVIDIA NIM API key**. MavRoutiq reads that key's provider model catalog, confirms the key with a one-token test request (some providers expose their catalog anonymously, so a listing alone is not proof), and adds the discovered models to the Playground picker for the browser tab. The key is held only in React memory: it is never written to `localStorage`, the database, request history, or logs, and is sent to the API only for model discovery/verification and that tab's cloud requests. Server-configured keys remain separate and are never sent to the browser.
+
 Relevant runtime flags:
 
 | Variable | Default | Purpose |
@@ -205,7 +207,7 @@ cd frontend
 npm.cmd test
 npm.cmd run build
 ```
-*(88 backend tests and 9 frontend tests should pass; the build must typecheck cleanly.)*
+*(The backend pytest suite and frontend vitest suite must pass; the build must typecheck cleanly.)*
 
 ### Step 6: Start Services
 **Terminal 1 — FastAPI Backend:**

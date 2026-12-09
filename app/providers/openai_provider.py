@@ -6,12 +6,17 @@ OpenAI, OpenRouter, Groq, DeepSeek, Together, Mistral, LM Studio, vLLM, or
 another Ollama's /v1 surface. The endpoint and model are configured with
 OPENAI_BASE_URL and OPENAI_MODEL in .env.
 
-Like the rest of the cloud path, generation is gated by OPENAI_ENABLED: a key can exist while the
-account has no credit or the model name is wrong, so automatic routing must
-not send traffic until the operator explicitly enables cloud execution.
+Like the rest of the cloud path, server-key generation is gated by
+OPENAI_ENABLED: a key can exist while the account has no credit or the model
+name is wrong, so automatic routing must not send traffic until the operator
+explicitly enables cloud execution. A caller-supplied BYOK key is an explicit
+per-request choice and may be used while the server-wide switch is off; it is
+never stored.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 import httpx
 
@@ -36,9 +41,13 @@ class OpenAIProvider(BaseProvider):
         api_key: str | None = None,
         base_url: str | None = None,
         timeout: float | None = None,
+        byok: bool = False,
     ):
         self._model = model or settings.OPENAI_MODEL
         self._api_key = api_key if api_key is not None else settings.OPENAI_API_KEY
+        # A caller-supplied key (BYOK) is an explicit, per-request choice, so
+        # it may generate even when the server's own cloud routing is disabled.
+        self._byok = byok and bool(str(self._api_key).strip())
         self._base_url = (base_url or settings.OPENAI_BASE_URL).rstrip("/")
         self._timeout = timeout if timeout is not None else float(settings.REQUEST_TIMEOUT_SECONDS)
 
@@ -64,6 +73,23 @@ class OpenAIProvider(BaseProvider):
             "Authorization": f"Bearer {self._api_key.strip()}",
             "Content-Type": "application/json",
         }
+
+    @staticmethod
+    def _headers_for(api_key: str) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {api_key.strip()}",
+            "Content-Type": "application/json",
+        }
+
+    def _redact(self, text: str, extra_key: str | None = None) -> str:
+        """Remove configured/caller-supplied keys from error text, if present."""
+        keys = [(self._api_key or "").strip()]
+        if extra_key:
+            keys.append(extra_key.strip())
+        for key in keys:
+            if key:
+                text = text.replace(key, "[redacted]")
+        return text
 
     def is_available(self) -> bool:
         """Returns True only if an API key is present."""
@@ -108,6 +134,251 @@ class OpenAIProvider(BaseProvider):
             "Check OPENAI_MODEL."
         )
 
+    def discover_models(self, api_key: str | None = None) -> list[dict[str, Any]]:
+        """
+        List the models a caller-supplied key can see at this endpoint.
+
+        This performs a read-only GET /models call. It never persists the key
+        and never returns it to the caller. Raises ProviderAuthenticationError
+        for rejected keys and ProviderUnavailable for transport/endpoint errors.
+
+        Note: some providers (including NVIDIA's integrate.api.nvidia.com)
+        expose the model catalog without authentication, so a successful
+        listing does not prove the key is valid. Call verify_api_key() for a
+        real authentication check.
+        """
+        key = (api_key if api_key is not None else self._api_key or "").strip()
+        if not key:
+            raise ProviderAuthenticationError(
+                "A provider API key is required to list models.",
+                provider=self.name,
+            )
+
+        try:
+            with httpx.Client(timeout=10.0) as client:
+                response = client.get(
+                    f"{self._base_url}/models", headers=self._headers_for(key)
+                )
+        except httpx.TimeoutException as exc:
+            raise ProviderUnavailable(
+                f"Model discovery timed out while contacting {self._base_url}.",
+                provider=self.name,
+            ) from exc
+        except httpx.RequestError as exc:
+            raise ProviderUnavailable(
+                f"Cannot reach {self._base_url}: {self._redact(str(exc), key)}",
+                provider=self.name,
+            ) from exc
+
+        if response.status_code in (401, 403):
+            raise ProviderAuthenticationError(
+                f"The provider rejected this API key (HTTP {response.status_code}). "
+                "Check that the key is valid and active.",
+                provider=self.name,
+            )
+        if response.status_code == 404:
+            raise ProviderUnavailable(
+                f"Endpoint {self._base_url} returned 404 for /models. "
+                "Check OPENAI_BASE_URL.",
+                provider=self.name,
+            )
+        if response.status_code >= 400:
+            raise ProviderUnavailable(
+                f"Model listing failed (HTTP {response.status_code}): "
+                f"{self._redact(response.text[:200], key)}",
+                provider=self.name,
+            )
+
+        try:
+            payload = response.json()
+            entries = payload.get("data", [])
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise ProviderUnavailable(
+                "Model listing returned an unreadable payload.",
+                provider=self.name,
+            ) from exc
+
+        models: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            model_id = entry.get("id")
+            if not isinstance(model_id, str) or not model_id.strip() or model_id in seen:
+                continue
+            seen.add(model_id)
+            models.append(
+                {
+                    "id": model_id,
+                    "owned_by": entry.get("owned_by"),
+                    "created": entry.get("created"),
+                }
+            )
+        models.sort(key=lambda item: item["id"])
+        return models
+
+    # Lightweight chat models are used only to confirm a key. They answer a
+    # one-token request quickly and cheaply; embedding, safety, vision, and
+    # code-completion endpoints are excluded because /chat/completions may not
+    # accept them.
+    _PROBE_HINTS = (
+        "lightning",
+        "nano",
+        "mini",
+        "flash",
+        "small",
+        "e4b",
+        "a3b",
+        "3b",
+        "4b",
+        "8b",
+    )
+    _PROBE_EXCLUDES = (
+        "embed",
+        "rerank",
+        "retriev",
+        "guard",
+        "safety",
+        "topic-control",
+        "vlm",
+        "vision",
+        "parakeet",
+        "whisper",
+        "tts",
+        "diffusion",
+        "starcoder",
+        "deplot",
+        "kosmos",
+        "fuyu",
+        "neva",
+        "clip",
+    )
+
+    @classmethod
+    def _probe_candidates(cls, model_ids: list[str]) -> list[str]:
+        """Pick up to two likely chat models for a cheap auth probe."""
+        usable = [
+            model_id
+            for model_id in model_ids
+            if model_id
+            and not any(marker in model_id.lower() for marker in cls._PROBE_EXCLUDES)
+        ]
+
+        def rank(model_id: str) -> tuple[int, int, str]:
+            lowered = model_id.lower()
+            for index, hint in enumerate(cls._PROBE_HINTS):
+                if hint in lowered:
+                    return (index, len(model_id), model_id)
+            return (len(cls._PROBE_HINTS), len(model_id), model_id)
+
+        usable.sort(key=rank)
+        return usable[:2]
+
+    def verify_api_key(
+        self,
+        api_key: str,
+        model_ids: list[str],
+    ) -> tuple[bool, str]:
+        """
+        Confirm that a caller-supplied key is accepted by the provider.
+
+        A one-token chat request is the only reliable check when the model
+        catalog is public: providers return 401/403 for a bad key but still
+        list their catalog anonymously. The key is used for this probe only
+        and is never stored or echoed.
+
+        Returns (verified, detail). Raises ProviderAuthenticationError when
+        the provider explicitly rejects the key, and returns verified=False
+        when the provider could not give a definitive answer (timeouts,
+        outages) so the caller can decide how to report it.
+        """
+        key = (api_key or "").strip()
+        if not key:
+            raise ProviderAuthenticationError(
+                "A provider API key is required.",
+                provider=self.name,
+            )
+
+        candidates = self._probe_candidates(model_ids)
+        if not candidates:
+            return (
+                False,
+                "The provider listed no chat-capable model to verify the key against.",
+            )
+
+        last_error = "The provider did not confirm the key."
+        for model_id in candidates:
+            payload = {
+                "model": model_id,
+                "messages": [{"role": "user", "content": "ping"}],
+                "temperature": 0,
+                "max_tokens": 1,
+                "stream": False,
+            }
+            try:
+                with httpx.Client(timeout=8.0) as client:
+                    response = client.post(
+                        f"{self._base_url}/chat/completions",
+                        json=payload,
+                        headers=self._headers_for(key),
+                    )
+            except httpx.TimeoutException:
+                last_error = (
+                    f"The provider did not answer a key-verification request "
+                    f"to '{model_id}' within 8 seconds."
+                )
+                continue
+            except httpx.RequestError as exc:
+                last_error = self._redact(
+                    f"Cannot reach {self._base_url}: {exc}", key
+                )
+                continue
+
+            if response.status_code in (401, 403):
+                raise ProviderAuthenticationError(
+                    f"The provider rejected this API key (HTTP "
+                    f"{response.status_code}). Check that the key is valid and "
+                    "active.",
+                    provider=self.name,
+                )
+            if 200 <= response.status_code < 300:
+                return (
+                    True,
+                    f"Key verified with a one-token test request to '{model_id}'.",
+                )
+            if response.status_code == 429:
+                # Rate limiting happens after authentication, so the key
+                # itself is valid even though the probe was throttled.
+                return (
+                    True,
+                    "Key accepted; the provider rate-limited the one-token "
+                    "verification request.",
+                )
+            if response.status_code == 404:
+                # The candidate was de-listed or unavailable to this account;
+                # try the next one instead of judging the key.
+                last_error = (
+                    f"Model '{model_id}' was not available for the key "
+                    "verification request."
+                )
+                continue
+            if response.status_code >= 500:
+                last_error = (
+                    f"Provider returned HTTP {response.status_code} during "
+                    "key verification."
+                )
+                continue
+            # 400/422 and similar mean the request reached the provider and
+            # passed authentication; the key is valid even if our probe
+            # payload was rejected.
+            return (
+                True,
+                f"Key accepted (provider replied HTTP {response.status_code} "
+                "to the verification request).",
+            )
+
+        return (False, last_error)
+
     def generate(
         self,
         prompt: str,
@@ -124,7 +395,7 @@ class OpenAIProvider(BaseProvider):
                 provider=self.name,
             )
 
-        if not settings.OPENAI_ENABLED:
+        if not settings.OPENAI_ENABLED and not self._byok:
             raise ProviderUnavailable(
                 "OpenAI-compatible cloud routing is disabled. Set OPENAI_ENABLED=true "
                 "after verifying the key, model, and account credit.",
@@ -163,12 +434,14 @@ class OpenAIProvider(BaseProvider):
 
         if response.status_code in (401, 403):
             raise ProviderAuthenticationError(
-                f"Authentication failed (HTTP {response.status_code}): {response.text[:300]}",
+                f"Authentication failed (HTTP {response.status_code}): "
+                f"{self._redact(response.text[:300])}",
                 provider=self.name,
             )
         if response.status_code == 429:
             raise ProviderRateLimited(
-                f"Provider rate limit or quota exceeded: {response.text[:300]}",
+                f"Provider rate limit or quota exceeded: "
+                f"{self._redact(response.text[:300])}",
                 provider=self.name,
             )
         if response.status_code == 404:
@@ -179,12 +452,14 @@ class OpenAIProvider(BaseProvider):
             )
         if response.status_code >= 500:
             raise ProviderUnavailable(
-                f"Provider returned HTTP {response.status_code}: {response.text[:300]}",
+                f"Provider returned HTTP {response.status_code}: "
+                f"{self._redact(response.text[:300])}",
                 provider=self.name,
             )
         if response.status_code >= 400:
             raise ProviderBadRequest(
-                f"Provider rejected the request (HTTP {response.status_code}): {response.text[:300]}",
+                f"Provider rejected the request (HTTP {response.status_code}): "
+                f"{self._redact(response.text[:300])}",
                 provider=self.name,
             )
 

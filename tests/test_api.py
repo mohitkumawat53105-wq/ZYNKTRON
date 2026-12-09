@@ -10,6 +10,7 @@ import pytest
 
 from app.main import UI_AVAILABLE
 from app.schemas import ProviderResponse, RequestStatus
+from app.services.orchestrator import ModelDiscoveryResult
 
 
 class TestHealthEndpoint:
@@ -26,6 +27,56 @@ class TestModelsEndpoint:
         data = response.json()
         assert "models" in data
         assert len(data["models"]) >= 1
+
+    def test_model_discovery_requires_a_key(self, client):
+        response = client.post("/models/discover")
+        assert response.status_code == 400
+
+    @patch("app.api.routes.orchestrator.discover_models")
+    def test_model_discovery_returns_catalog_without_echoing_key(
+        self, mock_discover, client
+    ):
+        mock_discover.return_value = ModelDiscoveryResult(
+            models=[
+                {"id": "z-ai/glm-5.3-flash", "owned_by": "z-ai", "created": 1},
+                {
+                    "id": "nvidia/nemotron-3-ultra-550b-a55b",
+                    "owned_by": "nvidia",
+                    "created": 2,
+                },
+            ],
+            validated=True,
+            detail="Key verified with a one-token test request.",
+        )
+        key = "nvapi-user-supplied-key"
+        response = client.post(
+            "/models/discover", headers={"X-Provider-API-Key": key}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["count"] == 2
+        assert [model["id"] for model in data["models"]] == [
+            "z-ai/glm-5.3-flash",
+            "nvidia/nemotron-3-ultra-550b-a55b",
+        ]
+        assert data["validated"] is True
+        assert "one-token" in data["validation_detail"]
+        assert key not in str(data)
+        mock_discover.assert_called_once_with(key)
+
+    @patch("app.api.routes.orchestrator.discover_models")
+    def test_model_discovery_rejects_invalid_key(self, mock_discover, client):
+        from app.providers import ProviderAuthenticationError
+
+        mock_discover.side_effect = ProviderAuthenticationError(
+            "Authentication failed (HTTP 401)."
+        )
+        key = "nvapi-invalid-key"
+        response = client.post(
+            "/models/discover", headers={"X-Provider-API-Key": key}
+        )
+        assert response.status_code == 401
+        assert key not in response.text
 
 
 class TestRouteEndpoint:
@@ -84,6 +135,34 @@ class TestRouteEndpoint:
         data = response.json()
         assert data["routing_mode"] == "manual"
         assert data["selected_model"] == "custom-manual-model"
+
+    @patch("app.router.fallback.get_provider")
+    def test_route_forwards_bring_your_own_key(self, mock_get_provider, client):
+        mock_provider = MagicMock()
+        mock_provider.generate.return_value = ProviderResponse(
+            text="BYOK response",
+            provider="openai",
+            model="nvidia/nemotron-3-ultra-550b-a55b",
+        )
+        mock_get_provider.return_value = mock_provider
+        key = "nvapi-user-supplied-key"
+
+        response = client.post(
+            "/route",
+            headers={"X-Provider-API-Key": key},
+            json={
+                "prompt": "Hello from a BYOK request",
+                "mode": "manual",
+                "provider": "openai",
+                "model": "nvidia/nemotron-3-ultra-550b-a55b",
+                "allow_fallback": False,
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        assert key not in str(data)
+        assert mock_get_provider.call_args.kwargs["api_key"] == key
 
 
 class TestHistoryAndAnalytics:

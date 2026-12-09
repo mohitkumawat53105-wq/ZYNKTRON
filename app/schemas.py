@@ -192,6 +192,28 @@ class ModelsResponse(BaseModel):
     checked_at: str | None = None
 
 
+class DiscoveredModel(BaseModel):
+    """One model returned by a provider's /models endpoint."""
+    id: str
+    owned_by: str | None = None
+    created: int | None = None
+
+
+class ProviderModelsResponse(BaseModel):
+    """POST /models/discover — models visible to a caller-supplied API key.
+
+    The response never contains the key itself. The key is used only for this
+    discovery call (and later, if the browser sends it, for that request's
+    generation) and is never persisted.
+    """
+    provider: str
+    base_url: str
+    count: int
+    models: list[DiscoveredModel]
+    validated: bool = False
+    validation_detail: str | None = None
+
+
 class HealthResponse(BaseModel):
     """GET /health."""
     status: str = "ok"

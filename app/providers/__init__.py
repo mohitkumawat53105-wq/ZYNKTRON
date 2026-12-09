@@ -25,15 +25,23 @@ from app.providers.ollama_provider import OllamaProvider
 from app.providers.openai_provider import OpenAIProvider
 
 
-def get_provider(provider_name: str, model_name: str | None = None) -> BaseProvider:
+def get_provider(
+    provider_name: str,
+    model_name: str | None = None,
+    *,
+    api_key: str | None = None,
+) -> BaseProvider:
     """
     Factory to retrieve a provider instance by name.
+
+    ``api_key`` is an optional per-request BYOK credential. It is currently
+    meaningful only for the OpenAI-compatible adapter; local Ollama ignores it.
     """
     provider_name = provider_name.strip().lower()
     if provider_name == "ollama":
         return OllamaProvider(model=model_name)
     if provider_name == "openai":
-        return OpenAIProvider(model=model_name)
+        return OpenAIProvider(model=model_name, api_key=api_key, byok=api_key is not None)
     raise ValueError(
         f"Unknown provider: '{provider_name}'. Supported: 'ollama', 'openai'."
     )

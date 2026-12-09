@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from app.classifiers import BaseClassifier, get_classifier
@@ -29,6 +30,15 @@ from app.schemas import (
 from app.services import costing
 from app.services.quality import evaluate_quality_heuristic
 from app.storage.database import DatabaseRepository, db_repository
+
+
+@dataclass(frozen=True)
+class ModelDiscoveryResult:
+    """Provider catalog plus the result of a real key-verification probe."""
+
+    models: list[dict]
+    validated: bool
+    detail: str
 
 
 class Orchestrator:
@@ -150,9 +160,33 @@ class Orchestrator:
 
         return models
 
-    def process(self, request: RouteRequest) -> RouteResponse:
+    def discover_models(self, api_key: str) -> ModelDiscoveryResult:
+        """List models for a caller-supplied key and verify the key itself.
+
+        The catalog request is read-only. Because some providers expose the
+        catalog anonymously, a one-token chat probe confirms the key is real
+        before the UI presents the models as usable. The key is never stored
+        or echoed back.
+        """
+        from app.providers import OpenAIProvider
+
+        provider = OpenAIProvider(api_key=api_key)
+        models = provider.discover_models()
+        model_ids = [str(entry["id"]) for entry in models if entry.get("id")]
+        validated, detail = provider.verify_api_key(api_key, model_ids)
+        return ModelDiscoveryResult(
+            models=models,
+            validated=validated,
+            detail=detail,
+        )
+
+    def process(self, request: RouteRequest, provider_api_key: str | None = None) -> RouteResponse:
         """
         Execute the full routing and generation pipeline.
+
+        ``provider_api_key`` is an optional per-request BYOK credential. It is
+        used only for cloud generation during this request (including the
+        bounded fallback and quality retry) and is never persisted.
         """
         request_id = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
@@ -191,6 +225,7 @@ class Orchestrator:
             max_tokens=request.max_tokens,
             top_p=request.top_p,
             allow_fallback=request.allow_fallback,
+            provider_api_key=provider_api_key,
         )
 
         # 4. Quality gate: an inadequate answer from a cheaper target may
@@ -221,6 +256,7 @@ class Orchestrator:
                     max_tokens=request.max_tokens,
                     top_p=request.top_p,
                     allow_fallback=False,
+                    provider_api_key=provider_api_key,
                 )
                 if retry.status == RequestStatus.SUCCESS and retry.response is not None:
                     # Keep the user's total wait honest: both attempts count.

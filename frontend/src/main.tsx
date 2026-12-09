@@ -10,6 +10,7 @@ import './index.css'
 
 import App from './App.tsx'
 import { TooltipProvider } from './components/ui/tooltip'
+import { ByokProvider } from './lib/byok'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,7 +30,9 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <TooltipProvider delayDuration={200}>
-          <App />
+          <ByokProvider>
+            <App />
+          </ByokProvider>
         </TooltipProvider>
       </BrowserRouter>
     </QueryClientProvider>

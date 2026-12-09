@@ -1,5 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Boxes, CheckCircle2, Cloud, Cpu, KeyRound, RefreshCw, Server, ShieldCheck } from 'lucide-react'
+import {
+  AlertTriangle,
+  Boxes,
+  CheckCircle2,
+  Cloud,
+  Cpu,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  Search,
+  Server,
+  ShieldCheck,
+} from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { PageHeader } from '@/components/common/page-header'
@@ -8,7 +23,9 @@ import { StatusDot } from '@/components/common/status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { API_ORIGIN, fetchModels, fetchSystemInfo, type ModelInfo } from '@/lib/api'
+import { useByok } from '@/lib/byok'
 import { formatDateTime, formatNumber, providerLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -96,12 +113,221 @@ function ModelCard({ model }: { model: ModelInfo }) {
   )
 }
 
+function ApiKeyCard() {
+  const byok = useByok()
+  const [keyInput, setKeyInput] = useState('')
+  const [reveal, setReveal] = useState(false)
+  const [search, setSearch] = useState('')
+  const loading = byok.status === 'loading'
+
+  const filteredModels = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    if (!query) return byok.models
+    return byok.models.filter(
+      (model) =>
+        model.id.toLowerCase().includes(query) ||
+        (model.owned_by ?? '').toLowerCase().includes(query),
+    )
+  }, [byok.models, search])
+
+  const submit = async () => {
+    if (!keyInput.trim() || loading) return
+    const connected = await byok.connect(keyInput)
+    // Do not keep a second copy of a verified key in component state. On
+    // failure the input stays populated so the user can correct it.
+    if (connected) setKeyInput('')
+  }
+
+  const disconnect = () => {
+    setKeyInput('')
+    setSearch('')
+    byok.clear()
+  }
+
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="flex-row items-start justify-between gap-3">
+        <div>
+          <CardTitle className="flex items-center gap-2">
+            <KeyRound className="size-3.5 text-brand/70" />
+            Use your own NVIDIA NIM API key
+          </CardTitle>
+          <CardDescription className="mt-1">
+            Paste a key to read the provider&apos;s model catalog. A one-token test request confirms
+            the key; discovered models are added to the Playground picker for this browser tab only.
+          </CardDescription>
+        </div>
+        {byok.status === 'ready' && (
+          <Badge variant={byok.validated ? 'success' : 'warning'} className="shrink-0">
+            {byok.models.length} models · {byok.validated ? 'key verified' : 'unverified'}
+          </Badge>
+        )}
+        {byok.status === 'loading' && (
+          <Badge variant="muted" className="shrink-0">
+            reading key…
+          </Badge>
+        )}
+        {byok.status === 'error' && (
+          <Badge variant="destructive" className="shrink-0">
+            key rejected
+          </Badge>
+        )}
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-foreground/35" />
+            <Input
+              type={reveal ? 'text' : 'password'}
+              value={keyInput}
+              onChange={(event) => setKeyInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  submit()
+                }
+              }}
+              placeholder="nvapi-…"
+              autoComplete="new-password"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-label="NVIDIA NIM API key"
+              className="pl-9 pr-10 font-mono text-[12px]"
+            />
+            <button
+              type="button"
+              onClick={() => setReveal((value) => !value)}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-foreground/40 transition-colors hover:bg-foreground/[0.06] hover:text-foreground/70"
+              aria-label={reveal ? 'Hide API key' : 'Show API key'}
+            >
+              {reveal ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+            </button>
+          </div>
+          <Button
+            variant="accent"
+            onClick={submit}
+            disabled={!keyInput.trim() || loading}
+            className="sm:w-[132px]"
+          >
+            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Cloud className="size-3.5" />}
+            {loading ? 'Reading key…' : 'Load models'}
+          </Button>
+          {(byok.apiKey || keyInput) && (
+            <Button variant="outline" onClick={disconnect} disabled={loading}>
+              Clear
+            </Button>
+          )}
+        </div>
+
+        {byok.status === 'error' && byok.error && (
+          <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-400/[0.05] px-3 py-2.5 text-[11px] leading-relaxed text-red-300/80">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+            <span>{byok.error}</span>
+          </div>
+        )}
+
+        {byok.status === 'idle' && (
+          <p className="text-[11px] leading-relaxed text-foreground/45">
+            The key is kept in this tab&apos;s memory only. It is never written to localStorage, the
+            database, or request history. Connecting sends one minimal test request to the provider
+            to confirm the key. Server-configured keys remain separate and are never sent to the
+            browser.
+          </p>
+        )}
+
+        {byok.status === 'ready' && (
+          <div className="space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-foreground/45">
+                <Server className="size-3" />
+                <span className="font-mono">{byok.baseUrl}</span>
+                <span className="text-foreground/20">·</span>
+                <span>
+                  {filteredModels.length} of {byok.models.length} shown
+                </span>
+                <span className="text-foreground/20">·</span>
+                <span className={byok.validated ? 'text-emerald-400/80' : 'text-amber-300/80'}>
+                  {byok.validated ? 'key verified by provider' : 'key not confirmed'}
+                </span>
+              </div>
+              <div className="relative sm:w-64">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-foreground/35" />
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Filter models…"
+                  aria-label="Filter discovered models"
+                  className="h-8 pl-8 text-[11.5px]"
+                />
+              </div>
+            </div>
+
+            {byok.validationDetail && (
+              <p
+                className={cn(
+                  'text-[10.5px] leading-relaxed',
+                  byok.validated ? 'text-foreground/45' : 'text-amber-300/70',
+                )}
+              >
+                {byok.validationDetail}
+              </p>
+            )}
+
+            <div className="max-h-80 overflow-y-auto rounded-xl border border-foreground/[0.07] bg-[#0A101A]">
+              {filteredModels.length === 0 ? (
+                <p className="px-3 py-6 text-center text-[11px] text-foreground/45">
+                  No models match “{search}”.
+                </p>
+              ) : (
+                <ul className="divide-y divide-foreground/[0.05]">
+                  {filteredModels.map((model) => (
+                    <li
+                      key={model.id}
+                      className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors hover:bg-foreground/[0.03]"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-mono text-[11.5px] text-foreground/75">
+                          {model.id}
+                        </div>
+                        <div className="mt-0.5 text-[9.5px] uppercase tracking-[0.1em] text-foreground/35">
+                          {model.owned_by ?? 'unknown owner'}
+                        </div>
+                      </div>
+                      <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500/60" />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] leading-relaxed text-foreground/45">
+              <span>
+                Some catalog entries are embedding, safety, or vision endpoints. Chat-incompatible
+                choices fail honestly at request time.
+              </span>
+              <Link
+                to="/playground"
+                className="shrink-0 text-foreground/65 underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Open Playground →
+              </Link>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+
 export function ModelsPage() {
   const modelsQuery = useQuery({ queryKey: ['models'], queryFn: fetchModels })
   const systemQuery = useQuery({ queryKey: ['system-info'], queryFn: fetchSystemInfo })
 
   const models = modelsQuery.data?.models ?? []
   const system = systemQuery.data
+  const byok = useByok()
   const available = models.filter((model) => model.available).length
   const local = models.filter((model) => model.kind === 'local').length
   const cloud = models.filter((model) => model.kind === 'cloud').length
@@ -111,7 +337,7 @@ export function ModelsPage() {
       <PageHeader
         eyebrow="Registry"
         title="Model Registry"
-        description="Live availability for every configured target. Availability is verified server-side against the provider and the exact model tag."
+        description="Live availability for configured targets, plus any models your own API key can see. Availability is verified server-side — never assumed."
         actions={
           <Button variant="outline" size="sm" onClick={() => modelsQuery.refetch()} disabled={modelsQuery.isFetching}>
             <RefreshCw className={cn('size-3.5', modelsQuery.isFetching && 'animate-spin')} />
@@ -119,6 +345,8 @@ export function ModelsPage() {
           </Button>
         }
       />
+
+      <ApiKeyCard />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-foreground/[0.06] bg-card px-4 py-3">
@@ -173,29 +401,36 @@ export function ModelsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <KeyRound className="size-3.5 text-brand/60" /> Credentials stay server-side
+              <KeyRound className="size-3.5 text-brand/60" /> Server credentials stay server-side
             </CardTitle>
             <CardDescription>
-              The browser never receives provider API keys. The UI can only read whether a key is configured.
+              The server&apos;s .env key is never sent to the browser. A key you paste above is held only
+              in this tab&apos;s memory.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-[11.5px] leading-relaxed text-foreground/55">
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>NVIDIA NIM key configured</span>
+              <span>NVIDIA NIM key configured (server)</span>
               <Badge variant={system?.openai_configured ? 'success' : 'muted'}>
                 {system ? (system.openai_configured ? 'yes' : 'no') : '—'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>Cloud generation enabled</span>
+              <span>Cloud generation enabled (server)</span>
               <Badge variant={system?.openai_active ? 'success' : 'warning'}>
                 {system ? (system.openai_active ? 'enabled' : 'disabled') : '—'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>Active cloud target</span>
+              <span>Active cloud target (server)</span>
               <Badge variant={system?.cloud_provider ? 'accent' : 'muted'}>
                 {system ? (system.cloud_provider ? providerLabel(system.cloud_provider) : 'none') : '—'}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
+              <span>Your key in this tab</span>
+              <Badge variant={byok.apiKey ? 'success' : 'muted'}>
+                {byok.apiKey ? `${byok.models.length} models` : 'not set'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">

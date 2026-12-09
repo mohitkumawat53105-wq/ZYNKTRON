@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, fetchHistory, routePrompt } from './api'
+import { ApiError, discoverProviderModels, fetchHistory, routePrompt } from './api'
 
 function mockResponse(body: unknown, status = 200) {
   return {
@@ -52,6 +52,36 @@ describe('api client', () => {
     expect(url).toContain('/route')
     expect(init.method).toBe('POST')
     expect(JSON.parse(String(init.body))).toMatchObject({ prompt: 'hello', mode: 'auto' })
+  })
+
+  it('forwards a BYOK key only through the provider header', async () => {
+    const fetchMock = vi.fn(async (..._args: [RequestInfo | URL, RequestInit?]) =>
+      mockResponse({ request_id: 'req-1', status: 'success' }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await routePrompt({ prompt: 'hello', mode: 'manual', provider: 'openai', model: 'test-model' }, 'nvapi-user-key')
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).not.toContain('nvapi-user-key')
+    expect(init.headers).toMatchObject({ 'X-Provider-API-Key': 'nvapi-user-key' })
+    expect(String(init.body)).not.toContain('nvapi-user-key')
+  })
+
+  it('discovers models with a POST and no key in the URL or body', async () => {
+    const fetchMock = vi.fn(async (..._args: [RequestInfo | URL, RequestInit?]) =>
+      mockResponse({ provider: 'openai', base_url: 'https://example.test/v1', count: 0, models: [] }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await discoverProviderModels('nvapi-user-key')
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/models/discover')
+    expect(url).not.toContain('nvapi-user-key')
+    expect(init.method).toBe('POST')
+    expect(init.headers).toMatchObject({ 'X-Provider-API-Key': 'nvapi-user-key' })
+    expect(init.body).toBeUndefined()
   })
 
   it('surfaces FastAPI error details as ApiError', async () => {

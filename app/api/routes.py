@@ -9,17 +9,20 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 
 from app import __version__
 from app.config import settings
+from app.providers import ProviderAuthenticationError, ProviderUnavailable
 from app.schemas import (
     AnalyticsResponse,
+    DiscoveredModel,
     ErrorResponse,
     ExperimentsResponse,
     HealthResponse,
     HistoryResponse,
     ModelsResponse,
+    ProviderModelsResponse,
     RouteRequest,
     RouteResponse,
     SystemInfoResponse,
@@ -53,6 +56,54 @@ def list_models():
     )
 
 
+@router.post("/models/discover", response_model=ProviderModelsResponse)
+def discover_models(
+    x_provider_api_key: str | None = Header(
+        default=None,
+        alias="X-Provider-API-Key",
+        description="Caller-supplied NVIDIA NIM / OpenAI-compatible API key. Never stored.",
+    ),
+):
+    """
+    Read the provider's model catalog with a caller-supplied API key.
+
+    The key is forwarded as a bearer token to the configured OpenAI-compatible
+    endpoint for one GET /models call and one minimal chat probe. The probe is
+    required because some providers expose their catalog anonymously, so the
+    listing alone cannot prove the key is valid. The key is never written to
+    disk, the database, logs, or the response. Browser clients should keep it
+    in memory.
+    """
+    api_key = (x_provider_api_key or "").strip()
+    if not api_key or len(api_key) > 512:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide a non-empty provider API key (max 512 characters).",
+        )
+
+    try:
+        result = orchestrator.discover_models(api_key)
+    except ProviderAuthenticationError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail="The provider rejected this API key. Check that it is valid and active.",
+        ) from exc
+    except ProviderUnavailable as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not load models from the provider: {exc}",
+        ) from exc
+
+    return ProviderModelsResponse(
+        provider="openai",
+        base_url=settings.OPENAI_BASE_URL,
+        count=len(result.models),
+        models=[DiscoveredModel(**entry) for entry in result.models],
+        validated=result.validated,
+        validation_detail=result.detail,
+    )
+
+
 # ── Route (main generation endpoint) ───────────────────────
 
 
@@ -64,7 +115,17 @@ def list_models():
         500: {"model": ErrorResponse, "description": "Internal server error"},
     },
 )
-def route_request(request: RouteRequest):
+def route_request(
+    request: RouteRequest,
+    x_provider_api_key: str | None = Header(
+        default=None,
+        alias="X-Provider-API-Key",
+        description=(
+            "Optional caller-supplied NVIDIA NIM / OpenAI-compatible API key "
+            "for this request only. Never stored."
+        ),
+    ),
+):
     """
     Accept a prompt, classify it, route to the best model (or manual override),
     execute generation with bounded fallback, log performance, and return result.
@@ -72,8 +133,14 @@ def route_request(request: RouteRequest):
     Provider failures are returned as HTTP 200 with status="failure" so the UI
     can display routing and error metadata. Validation failures use HTTP 400.
     """
+    provider_api_key = (x_provider_api_key or "").strip() or None
+    if provider_api_key and len(provider_api_key) > 512:
+        raise HTTPException(
+            status_code=400,
+            detail="Provider API key must be 512 characters or fewer.",
+        )
     try:
-        return orchestrator.process(request)
+        return orchestrator.process(request, provider_api_key=provider_api_key)
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))
     except Exception:

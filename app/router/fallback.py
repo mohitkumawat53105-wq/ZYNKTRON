@@ -48,15 +48,25 @@ class FallbackManager:
         max_tokens: int | None = None,
         top_p: float = 0.9,
         allow_fallback: bool = True,
+        provider_api_key: str | None = None,
     ) -> ExecutionOutcome:
         """
         Execute request with bounded fallback.
+
+        ``provider_api_key`` is an optional per-request BYOK credential. It is
+        forwarded only to OpenAI-compatible targets and is never logged or
+        persisted; local targets ignore it.
         """
         start_time = time.perf_counter()
         token_budget = max_tokens if max_tokens is not None else settings.DEFAULT_MAX_TOKENS
 
+        def build(provider_name: str, model_name: str):
+            if provider_api_key:
+                return get_provider(provider_name, model_name, api_key=provider_api_key)
+            return get_provider(provider_name, model_name)
+
         # 1. Attempt Primary Target
-        primary_provider = get_provider(primary.provider, primary.model)
+        primary_provider = build(primary.provider, primary.model)
         primary_error: Exception | None = None
 
         try:
@@ -118,7 +128,7 @@ class FallbackManager:
 
         # 3. Attempt Fallback Target (Bounded: strictly 1 retry)
         try:
-            fallback_provider = get_provider(fallback.provider, fallback.model)
+            fallback_provider = build(fallback.provider, fallback.model)
             res = fallback_provider.generate(
                 prompt,
                 system_prompt=system_prompt,

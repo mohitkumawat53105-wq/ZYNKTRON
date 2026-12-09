@@ -13,7 +13,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { toast } from 'sonner'
@@ -29,9 +29,18 @@ import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/input'
-import { routePrompt, fetchModels, fetchSystemInfo, type RouteResponse, type RoutingMode } from '@/lib/api'
+import {
+  routePrompt,
+  fetchModels,
+  fetchSystemInfo,
+  type ModelInfo,
+  type RouteRequest,
+  type RouteResponse,
+  type RoutingMode,
+} from '@/lib/api'
+import { useByok } from '@/lib/byok'
 import { cn } from '@/lib/utils'
-import { formatMs, formatNumber, formatRatio, formatUsd, titleCase } from '@/lib/format'
+import { formatMs, formatNumber, formatRatio, formatUsd, providerLabel, titleCase } from '@/lib/format'
 
 const PRESETS = [
   {
@@ -122,7 +131,7 @@ function RoutingTrace({ result }: { result: RouteResponse }) {
         <div className="bg-foreground/[0.04] px-4 py-3">
           <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Routing</div>
           <div className="mt-1.5 font-mono text-[11px] text-foreground/75">
-            {result.selected_provider}:{result.selected_model}
+            {providerLabel(result.selected_provider)}:{result.selected_model}
           </div>
           <p className="mt-1.5 text-[10.5px] leading-relaxed text-foreground/50">{result.routing_reason}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -180,8 +189,33 @@ function RoutingTrace({ result }: { result: RouteResponse }) {
 export function PlaygroundPage() {
   const modelsQuery = useQuery({ queryKey: ['models'], queryFn: fetchModels })
   const systemQuery = useQuery({ queryKey: ['system-info'], queryFn: fetchSystemInfo })
+  const byok = useByok()
 
-  const models = modelsQuery.data?.models ?? []
+  const configuredModels = modelsQuery.data?.models
+  const models = useMemo(() => {
+    const base = configuredModels ?? []
+    const seen = new Set(base.map((model) => `${model.provider}::${model.model}`))
+    const discovered = byok.models
+      .filter((model) => !seen.has(`openai::${model.id}`))
+      .map<ModelInfo>((model) => ({
+        provider: 'openai',
+        model: model.id,
+        available: true,
+        kind: 'cloud',
+        configured: true,
+        enabled: true,
+        reachable: true,
+        verification: 'provider_model_listing',
+        role: 'your key',
+        is_default: false,
+        context_window: null,
+        base_url: byok.baseUrl,
+        detail:
+          'Listed for your API key. Chat compatibility is verified when you run a request.',
+      }))
+    return [...base, ...discovered]
+  }, [configuredModels, byok.models, byok.baseUrl])
+
   const system = systemQuery.data
   const defaultModel =
     models.find((model) => model.is_default) ?? models.find((model) => model.available) ?? models[0]
@@ -213,8 +247,18 @@ export function PlaygroundPage() {
     (entry) => entry.provider === effectiveModel?.provider && entry.model === effectiveModel?.model,
   )
 
+  // If a discovered BYOK model disappears (key cleared), fall back to Auto
+  // instead of leaving a manual target that no longer exists.
+  useEffect(() => {
+    if (mode !== 'manual' || !provider || !modelName) return
+    if (models.some((entry) => entry.provider === provider && entry.model === modelName)) return
+    setMode('auto')
+    setProvider(null)
+    setModelName(null)
+  }, [mode, provider, modelName, models])
+
   const mutation = useMutation({
-    mutationFn: routePrompt,
+    mutationFn: (request: RouteRequest) => routePrompt(request, byok.apiKey),
     onSuccess: (data) => {
       setResult(data)
       if (data.status === 'success') {
@@ -346,7 +390,7 @@ export function PlaygroundPage() {
                         key={`${entry.provider}::${entry.model}`}
                         value={`${entry.provider}::${entry.model}`}
                       >
-                        {entry.provider}:{entry.model} {entry.available ? '' : '· unavailable'}
+                        {providerLabel(entry.provider)} · {entry.model} {entry.available ? '' : '· unavailable'}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -364,6 +408,13 @@ export function PlaygroundPage() {
                       : activeModel.detail
                     : 'Checking targets…'}
                 </div>
+                {byok.apiKey && (
+                  <p className="text-[10px] leading-relaxed text-brand/65">
+                    Your API key is {byok.validated ? 'verified' : 'loaded'} for this tab
+                    {byok.models.length ? ` · ${byok.models.length} discovered models` : ''}. Cloud
+                    requests use it instead of the server key.
+                  </p>
+                )}
               </div>
 
               <div className="h-px bg-foreground/[0.06]" />
@@ -434,6 +485,11 @@ export function PlaygroundPage() {
               <li>
                 Prompts {system?.store_prompts ? 'are stored locally' : 'are not stored'} in the SQLite request log.
               </li>
+              <li>
+                {byok.apiKey
+                  ? 'Cloud requests use the API key connected in this tab.'
+                  : 'Cloud requests use the server-side API key when one is configured.'}
+              </li>
               <li>Local generation can take several seconds on a 4 GB GPU.</li>
               <li>Provider failures return HTTP 200 with <span className="font-mono">status: failure</span>.</li>
             </ul>
@@ -463,7 +519,7 @@ export function PlaygroundPage() {
               <span className="h-3 w-px bg-foreground/10" />
               <span className="inline-flex items-center gap-1.5 font-mono">
                 <Sparkles className="size-3 text-brand/50" />
-                {mode === 'auto' ? 'auto-route' : `${provider}:${modelName}`}
+                {mode === 'auto' ? 'auto-route' : `${providerLabel(provider)} · ${modelName}`}
               </span>
             </div>
           </div>
@@ -557,7 +613,7 @@ export function PlaygroundPage() {
                           {result.fallback_used && <Badge variant="warning">fallback</Badge>}
                         </div>
                         <div className="mt-0.5 flex items-center gap-2 text-[10px] text-foreground/45">
-                          <span className="font-mono">{result.final_provider}:{result.final_model}</span>
+                          <span className="font-mono">{providerLabel(result.final_provider)} · {result.final_model}</span>
                           <span className="size-0.5 rounded-full bg-foreground/20" />
                           <span>{formatMs(result.latency_ms)}</span>
                           <span className="size-0.5 rounded-full bg-foreground/20" />

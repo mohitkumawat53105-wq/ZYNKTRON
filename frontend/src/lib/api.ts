@@ -1,8 +1,10 @@
 /**
  * Typed client for the MavRoutiq FastAPI backend.
  *
- * All provider credentials (NVIDIA NIM, Ollama) live server-side only.
- * The browser never receives or stores secrets.
+ * Server-configured provider credentials (NVIDIA NIM, Ollama) live server-side
+ * only and are never sent to the browser. A user may optionally enter their
+ * own provider key in the UI; it is kept in memory for the tab, sent to the
+ * local API only for that request/discovery call, and never persisted.
  */
 
 /**
@@ -64,6 +66,21 @@ export interface ModelInfo {
 export interface ModelsResponse {
   models: ModelInfo[]
   checked_at: string | null
+}
+
+export interface DiscoveredModel {
+  id: string
+  owned_by: string | null
+  created: number | null
+}
+
+export interface ProviderModelsResponse {
+  provider: string
+  base_url: string
+  count: number
+  models: DiscoveredModel[]
+  validated: boolean
+  validation_detail: string | null
 }
 
 export interface SystemInfo {
@@ -350,6 +367,20 @@ export function fetchModels(): Promise<ModelsResponse> {
   return fetchJson<ModelsResponse>('/models')
 }
 
+/**
+ * List the models a caller-supplied NVIDIA NIM key can see.
+ *
+ * The key travels in a request header to our own API, which makes one
+ * read-only GET /models call upstream. It is never placed in a URL, stored,
+ * logged, or included in the response.
+ */
+export function discoverProviderModels(apiKey: string): Promise<ProviderModelsResponse> {
+  return fetchJson<ProviderModelsResponse>('/models/discover', {
+    method: 'POST',
+    headers: { 'X-Provider-API-Key': apiKey },
+  })
+}
+
 export function fetchAnalytics(days = 30): Promise<AnalyticsResponse> {
   return fetchJson<AnalyticsResponse>(`/analytics?days=${encodeURIComponent(days)}`)
 }
@@ -367,10 +398,11 @@ export function fetchHistory(params: HistoryParams = {}): Promise<HistoryRespons
   return fetchJson<HistoryResponse>(`/history${suffix ? `?${suffix}` : ''}`)
 }
 
-export function routePrompt(request: RouteRequest): Promise<RouteResponse> {
+export function routePrompt(request: RouteRequest, apiKey?: string | null): Promise<RouteResponse> {
   return fetchJson<RouteResponse>('/route', {
     method: 'POST',
     body: JSON.stringify(request),
+    headers: apiKey ? { 'X-Provider-API-Key': apiKey } : undefined,
   })
 }
 

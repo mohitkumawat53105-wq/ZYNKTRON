@@ -197,3 +197,107 @@ class TestOpenAIProvider:
         ok, detail = provider.check_model_access()
         assert ok is True
         assert "test-model" in detail
+
+    @patch("httpx.Client.get")
+    def test_openai_discover_models_uses_supplied_key(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "data": [
+                {"id": "z-ai/glm-5.3-flash", "owned_by": "z-ai", "created": 1},
+                {"id": "nvidia/nemotron-3-ultra-550b-a55b", "owned_by": "nvidia", "created": 2},
+            ]
+        }
+        mock_get.return_value = mock_response
+
+        provider = OpenAIProvider(model="unused", api_key="server-key")
+        models = provider.discover_models("nvapi-user-key")
+
+        assert [model["id"] for model in models] == [
+            "nvidia/nemotron-3-ultra-550b-a55b",
+            "z-ai/glm-5.3-flash",
+        ]
+        assert mock_get.call_args.kwargs["headers"]["Authorization"] == (
+            "Bearer nvapi-user-key"
+        )
+
+    @patch("httpx.Client.get")
+    def test_openai_discover_models_rejects_bad_key(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.status_code = 401
+        mock_response.text = "invalid key"
+        mock_get.return_value = mock_response
+
+        provider = OpenAIProvider(model="unused", api_key="server-key")
+        with pytest.raises(ProviderAuthenticationError):
+            provider.discover_models("nvapi-bad-key")
+
+    @patch("httpx.Client.post")
+    def test_openai_verify_api_key_accepts(self, mock_post):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"choices": []}
+        mock_post.return_value = mock_response
+
+        provider = OpenAIProvider(model="unused", api_key="server-key")
+        ok, detail = provider.verify_api_key(
+            "nvapi-user-key",
+            [
+                "z-ai/glm-5.3-flash",
+                "nvidia/nemotron-3.5-lightning-30b-a3b",
+            ],
+        )
+
+        assert ok is True
+        assert "one-token" in detail
+        call = mock_post.call_args
+        assert call.kwargs["headers"]["Authorization"] == "Bearer nvapi-user-key"
+        assert call.kwargs["json"]["max_tokens"] == 1
+        # The lightweight model is preferred over a larger configured one.
+        assert call.kwargs["json"]["model"] == "nvidia/nemotron-3.5-lightning-30b-a3b"
+
+    @patch("httpx.Client.post")
+    def test_openai_verify_api_key_rejects_bad_key(self, mock_post):
+        mock_response = MagicMock()
+        mock_response.status_code = 403
+        mock_response.text = "Authorization failed"
+        mock_post.return_value = mock_response
+
+        provider = OpenAIProvider(model="unused", api_key="server-key")
+        with pytest.raises(ProviderAuthenticationError):
+            provider.verify_api_key(
+                "nvapi-bad-key",
+                ["nvidia/nemotron-3.5-lightning-30b-a3b"],
+            )
+
+    @patch("httpx.Client.post")
+    def test_openai_verify_api_key_reports_unknown_on_timeout(self, mock_post):
+        mock_post.side_effect = httpx.TimeoutException("timed out")
+
+        provider = OpenAIProvider(model="unused", api_key="server-key")
+        ok, detail = provider.verify_api_key(
+            "nvapi-user-key",
+            ["nvidia/nemotron-3.5-lightning-30b-a3b"],
+        )
+
+        assert ok is False
+        assert "did not answer" in detail
+
+    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", False)
+    @patch("httpx.Client.post")
+    def test_openai_explicit_key_bypasses_server_cloud_switch(self, mock_post):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "choices": [{"message": {"content": "BYOK answer"}}],
+            "usage": {"prompt_tokens": 3, "completion_tokens": 4},
+        }
+        mock_post.return_value = mock_response
+
+        provider = OpenAIProvider(
+            model="test-model", api_key="nvapi-user-key", byok=True
+        )
+        result = provider.generate("Hi")
+
+        assert result.text == "BYOK answer"
+        mock_post.assert_called_once()
