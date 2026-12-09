@@ -68,7 +68,9 @@ class Settings:
     OPENAI_BASE_URL: str = os.getenv(
         "OPENAI_BASE_URL", "https://integrate.api.nvidia.com/v1"
     )
-    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "z-ai/glm-5.3-flash")
+    OPENAI_MODEL: str = os.getenv(
+        "OPENAI_MODEL", "nvidia/nemotron-3-ultra-550b-a55b"
+    )
     # A key alone must never attract traffic: keep cloud routing opt-in until
     # the account credit and model name are confirmed.
     OPENAI_ENABLED: bool = _env_bool("OPENAI_ENABLED", False)

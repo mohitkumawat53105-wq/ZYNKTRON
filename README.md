@@ -50,7 +50,7 @@ User Prompt (React Dashboard / Streamlit / REST API)
 | Frontend UI | React 19 + Vite + Tailwind CSS + Recharts | Primary dashboard: playground, registry, analytics, history, experiments |
 | Legacy UI | Streamlit | Retained until React reaches full parity |
 | Local LLM Engine | Ollama (`qwen3.5:4b`) | Fits within 4 GB VRAM budget; supports CPU fallback |
-| Cloud LLM | NVIDIA NIM (`z-ai/glm-5.3-flash`) | Optional cloud reasoning target |
+| Cloud LLM | NVIDIA NIM (`nvidia/nemotron-3-ultra-550b-a55b`) | Optional cloud reasoning target |
 | Machine Learning | Scikit-learn (TF-IDF + Logistic Regression) | Lightweight, interpretable classifier |
 | Storage & Logging | SQLite | Zero-infrastructure local database |
 | Data Processing | Pandas | Analytics aggregation |
@@ -178,7 +178,7 @@ Relevant runtime flags:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | — / `https://integrate.api.nvidia.com/v1` / `z-ai/glm-5.3-flash` | NVIDIA NIM cloud target; any OpenAI-compatible endpoint works. |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | — / `https://integrate.api.nvidia.com/v1` / `nvidia/nemotron-3-ultra-550b-a55b` | NVIDIA NIM cloud target; any OpenAI-compatible endpoint works. |
 | `OPENAI_ENABLED` | `false` | Allows cloud routing. A key alone is not enough. |
 | `STORE_PROMPTS` | `false` | Stores prompt text in SQLite for local search. Off by default for privacy. |
 | `OLLAMA_NUM_CTX` | `4096` | Local context window. |
@@ -324,7 +324,7 @@ The runner compares three configurations on the same benchmark prompt suite:
 
 Reproduce:
 ```powershell
-.venv\Scripts\python scripts\benchmark_strategies.py --max-prompts 120 --workers 4 --max-tokens 256
+.venv\Scripts\python scripts\benchmark_strategies.py --max-prompts 120 --workers 4 --max-tokens 512
 # optional: --strategies strong_only,cheap_only  --judge llm  --seed 42
 ```
 
@@ -375,7 +375,7 @@ Configuration is read from `.env` (git-ignored) with safe defaults:
 | `API_AUTH_TOKEN` | *(empty)* | Shared bearer token for every endpoint except `/health`. **Set this for any network-exposed deployment** — an unauthenticated API can be driven by anyone who can reach it. |
 | `STORE_PROMPTS` | `false` | Prompt bodies in History. Keep off for shared deployments. |
 | `OPENAI_ENABLED` | `false` | Cloud routing stays opt-in. |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | *(empty)* / NVIDIA NIM / `z-ai/glm-5.3-flash` | Cloud target; any OpenAI-compatible endpoint. |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | *(empty)* / NVIDIA NIM / `nvidia/nemotron-3-ultra-550b-a55b` | Cloud target; any OpenAI-compatible endpoint. |
 | `WEB_PORT` | `8080` | Published UI port. |
 | `NGINX_TEMPLATE` | `http` | `http` or `tls` nginx profile. |
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | Ollama on the host. |
@@ -406,7 +406,7 @@ before — authentication is opt-in via `API_AUTH_TOKEN` and disabled when unset
 - Local inference latency depends directly on GPU VRAM availability and hardware offload. Warm runs still take several seconds.
 - Rule-based classification can be sensitive to rare phrasing, while small-sample ML models require careful probability calibration.
 - MavRoutiq logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
-- NVIDIA NIM may reject generation with HTTP 403/402 even when the key and model metadata are valid. `OPENAI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. Set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (the shipped defaults target `https://integrate.api.nvidia.com/v1` with `z-ai/glm-5.3-flash`), then enable cloud routing only after confirming credit.
+- NVIDIA NIM may reject generation with HTTP 403/402 even when the key and model metadata are valid. `OPENAI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. Set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (the shipped defaults target `https://integrate.api.nvidia.com/v1` with `nvidia/nemotron-3-ultra-550b-a55b`), then enable cloud routing only after confirming credit.
 - A provider failure is returned as HTTP 200 with `status: "failure"` and an error type. The React UI treats that as a failure; it never masks provider errors as success.
 - Fallback is capped at one attempt and requires a genuinely distinct configured target. With only one usable local target, a local outage cannot be rescued.
 - The checked-in routing evaluation is a smoke test; only the classification report supports comparative claims.

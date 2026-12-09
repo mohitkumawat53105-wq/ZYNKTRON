@@ -92,7 +92,7 @@ _LOCAL_CODING_CAPABILITY = {
     "general": 0.55, "summarization": 0.50, "math": 0.40,
     "reasoning": 0.35, "coding": 0.60, "unknown": 0.50,
 }
-_NIM_GLM_CAPABILITY = {
+_NIM_CLOUD_CAPABILITY = {
     "general": 0.80, "summarization": 0.85, "math": 0.85,
     "reasoning": 0.85, "coding": 0.85, "unknown": 0.80,
 }
@@ -101,9 +101,10 @@ _LOCAL_COST_SOURCE = "local inference - no API charge (electricity/hardware excl
 # NVIDIA does not publish a per-token price for the hosted catalog (it is a
 # free credit allowance); this is the model vendor's published list price.
 _NIM_COST_SOURCE = (
-    "Z.ai published list price for GLM-5.3-Flash (docs.z.ai pricing); "
-    "NVIDIA NIM hosted API itself bills free credits - treat as list-price "
-    "estimate, override with OPENAI_PRICE_* env vars"
+    "NVIDIA Nemotron 3 Ultra published serverless list price (Baseten, "
+    "listed on build.nvidia.com); NVIDIA NIM hosted API itself bills free "
+    "credits - treat as list-price estimate, override with "
+    "OPENAI_PRICE_* env vars"
 )
 
 
@@ -181,9 +182,9 @@ def build_registry() -> list[ModelProfile]:
                 provider="openai",
                 model=settings.OPENAI_MODEL,
                 kind="cloud",
-                capability=dict(_NIM_GLM_CAPABILITY),
-                cost_in_per_mtok=_env_float_or("OPENAI_PRICE_INPUT_PER_MTOK", 0.15),
-                cost_out_per_mtok=_env_float_or("OPENAI_PRICE_OUTPUT_PER_MTOK", 0.50),
+                capability=dict(_NIM_CLOUD_CAPABILITY),
+                cost_in_per_mtok=_env_float_or("OPENAI_PRICE_INPUT_PER_MTOK", 0.60),
+                cost_out_per_mtok=_env_float_or("OPENAI_PRICE_OUTPUT_PER_MTOK", 2.40),
                 cost_source=_NIM_COST_SOURCE,
                 latency_prior="fast",
             )

@@ -30,7 +30,7 @@ services:
       # endpoint works through the same contract.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://integrate.api.nvidia.com/v1}
-      OPENAI_MODEL: ${OPENAI_MODEL:-z-ai/glm-5.3-flash}
+      OPENAI_MODEL: ${OPENAI_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}
       OPENAI_ENABLED: ${OPENAI_ENABLED:-false}
       STORE_PROMPTS: ${STORE_PROMPTS:-false}
       # Provider/runtime tuning, inherited from .env when present.

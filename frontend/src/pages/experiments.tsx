@@ -539,7 +539,7 @@ export function ExperimentsPage() {
                 </CardHeader>
                 <CardContent className="px-0 pt-4">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[860px] text-left">
+                    <table className="w-full min-w-[940px] text-left">
                       <thead>
                         <tr className="border-b border-foreground/[0.05] text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">
                           <th className="px-5 py-2 font-medium">Strategy</th>
@@ -548,6 +548,7 @@ export function ExperimentsPage() {
                           <th className="px-3 py-2 text-right font-medium">Avg latency</th>
                           <th className="px-3 py-2 text-right font-medium">P95</th>
                           <th className="px-3 py-2 text-right font-medium">Quality</th>
+                          <th className="px-3 py-2 text-right font-medium">Success</th>
                           <th className="px-3 py-2 text-right font-medium">Accuracy</th>
                           <th className="px-3 py-2 text-right font-medium">Fallback</th>
                           <th className="px-5 py-2 text-right font-medium">Escalation</th>
@@ -596,6 +597,9 @@ export function ExperimentsPage() {
                                 {row.avg_judge_score !== null && (
                                   <span className="ml-1 text-foreground/40">·J{row.avg_judge_score}</span>
                                 )}
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
+                                {formatPercent(row.success_rate_pct, 1)}
                               </td>
                               <td className="px-3 py-2.5 text-right font-mono text-[10.5px] text-foreground/55">
                                 {row.classification_accuracy !== null

@@ -572,10 +572,10 @@ def main() -> None:
                         help="Concurrent requests per strategy.")
     parser.add_argument("--judge", choices=["heuristic", "llm", "none"], default="heuristic",
                         help="Quality scoring: shared heuristic, LLM judge, or skip.")
-    parser.add_argument("--max-tokens", type=int, default=256,
+    parser.add_argument("--max-tokens", type=int, default=512,
                         help="Output budget per benchmark call. Reasoning models "
-                             "(e.g. GLM) consume part of this on thinking; below "
-                             "~256 they may return no answer text at all.")
+                             "consume part of this on thinking; below ~256 they "
+                             "may return no answer text at all.")
     parser.add_argument("--seed", type=int, default=42,
                         help="Seed for sampling and the random strategy.")
     parser.add_argument("--out", type=str, default=str(DEFAULT_OUT))

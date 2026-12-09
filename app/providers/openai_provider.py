@@ -474,7 +474,7 @@ class OpenAIProvider(BaseProvider):
             ) from exc
 
         # An empty answer is a failed generation, not a success. Reasoning
-        # models (e.g. GLM on NVIDIA NIM) can spend the entire max_tokens
+        # models (e.g. Nemotron on NVIDIA NIM) can spend the entire max_tokens
         # budget on reasoning_content and return finish_reason="length" with
         # no answer text — reporting that as success would hand the user an
         # empty answer and inflate quality metrics. ProviderUnavailable is
