@@ -160,7 +160,10 @@ def llm_judge(prompt: str, answer: str, category: str) -> int | None:
     )
     try:
         provider = get_provider(provider_name, settings.cloud_model)
-        response = provider.generate(rubric, temperature=0.0, max_tokens=8, top_p=1.0)
+        # Reasoning models spend thinking tokens before the digit; an
+        # 8-token cap would often produce an empty answer. The prompt still
+        # asks for a single digit, so normal models stop almost immediately.
+        response = provider.generate(rubric, temperature=0.0, max_tokens=512, top_p=1.0)
     except Exception:
         with _JUDGE_LOCK:
             _JUDGE_STATE["failed"] += 1
