@@ -6,7 +6,7 @@ OpenAI, OpenRouter, Groq, DeepSeek, Together, Mistral, LM Studio, vLLM, or
 another Ollama's /v1 surface. The endpoint and model are configured with
 OPENAI_BASE_URL and OPENAI_MODEL in .env.
 
-Like Gemini, generation is gated by OPENAI_ENABLED: a key can exist while the
+Like the rest of the cloud path, generation is gated by OPENAI_ENABLED: a key can exist while the
 account has no credit or the model name is wrong, so automatic routing must
 not send traffic until the operator explicitly enables cloud execution.
 """

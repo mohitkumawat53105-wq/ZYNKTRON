@@ -60,27 +60,18 @@ class Settings:
     OLLAMA_THINK: bool = _env_bool("OLLAMA_THINK", False)
     OLLAMA_KEEP_ALIVE: str = os.getenv("OLLAMA_KEEP_ALIVE", "10m")
 
-    # ── Gemini API ──────────────────────────────────────────
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
-    # The key may be present while the Google project has no usable quota.
-    # Keep cloud routing opt-in so a 403 cannot break automatic local routing.
-    GEMINI_ENABLED: bool = _env_bool("GEMINI_ENABLED", False)
-
-    # ── OpenAI-compatible API (cloud LLM — alternative) ─────
-    # Works with OpenAI, OpenRouter, Groq, DeepSeek, Together, Mistral,
-    # or any endpoint that speaks the OpenAI /chat/completions protocol.
+    # ── NVIDIA NIM / OpenAI-compatible API (cloud LLM) ──────
+    # MavRoutiq speaks the OpenAI /chat/completions protocol, so the same
+    # adapter also works with OpenRouter, Groq, DeepSeek, Together, or a
+    # local vLLM/LM Studio server. The shipped defaults target NVIDIA NIM.
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-    OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-    # Same opt-in rule as Gemini: a key alone must never attract traffic.
+    OPENAI_BASE_URL: str = os.getenv(
+        "OPENAI_BASE_URL", "https://integrate.api.nvidia.com/v1"
+    )
+    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "z-ai/glm-5.3-flash")
+    # A key alone must never attract traffic: keep cloud routing opt-in until
+    # the account credit and model name are confirmed.
     OPENAI_ENABLED: bool = _env_bool("OPENAI_ENABLED", False)
-
-    # Which cloud target automatic routing prefers when more than one cloud
-    # provider is configured AND enabled: "auto" (default) keeps Gemini first
-    # for backward compatibility, then the OpenAI-compatible endpoint.
-    # Pin explicitly with CLOUD_PROVIDER=gemini or CLOUD_PROVIDER=openai.
-    CLOUD_PROVIDER: str = os.getenv("CLOUD_PROVIDER", "auto")
 
     # ── Application ─────────────────────────────────────────
     API_HOST: str = os.getenv("API_HOST", "127.0.0.1")
@@ -141,64 +132,37 @@ class Settings:
 
     # ── Derived helpers ─────────────────────────────────────
     @property
-    def gemini_available(self) -> bool:
-        """True only when a Gemini API key is actually configured."""
-        return bool(self.GEMINI_API_KEY and self.GEMINI_API_KEY.strip())
-
-    @property
-    def gemini_active(self) -> bool:
-        """True only when cloud routing is both configured and explicitly enabled."""
-        return self.gemini_available and self.GEMINI_ENABLED
-
-    @property
     def openai_available(self) -> bool:
         """True only when an OpenAI-compatible API key is actually configured."""
         return bool(self.OPENAI_API_KEY and self.OPENAI_API_KEY.strip())
 
     @property
     def openai_active(self) -> bool:
-        """True only when the OpenAI-compatible target is configured and enabled."""
+        """True only when the cloud target is configured and enabled."""
         return self.openai_available and self.OPENAI_ENABLED
 
     @property
     def cloud_active(self) -> bool:
-        """True when any cloud provider (Gemini or OpenAI-compatible) is usable."""
-        return self.gemini_active or self.openai_active
+        """True when the NVIDIA NIM / OpenAI-compatible target is usable."""
+        return self.openai_active
 
     @property
     def cloud_provider(self) -> str | None:
-        """
-        Provider name automatic routing should use for cloud targets, or None.
+        """Provider name automatic routing uses for cloud targets, or None.
 
-        Honours CLOUD_PROVIDER when pinned; "auto" prefers Gemini so existing
-        deployments behave exactly as before, then the OpenAI-compatible one.
+        MavRoutiq ships one cloud contract (OpenAI-compatible), so the id is
+        stable even when the endpoint is NVIDIA NIM, OpenRouter, or vLLM.
         """
-        choice = (self.CLOUD_PROVIDER or "auto").strip().lower()
-        if choice == "gemini":
-            return "gemini" if self.gemini_active else None
-        if choice == "openai":
-            return "openai" if self.openai_active else None
-        if self.gemini_active:
-            return "gemini"
-        if self.openai_active:
-            return "openai"
-        return None
+        return "openai" if self.openai_active else None
 
     @property
     def cloud_model(self) -> str | None:
-        """Model tag for the active cloud provider, or None when no cloud is active."""
-        provider = self.cloud_provider
-        if provider == "gemini":
-            return self.GEMINI_MODEL
-        if provider == "openai":
-            return self.OPENAI_MODEL
-        return None
+        """Model tag for the active cloud provider, or None when inactive."""
+        return self.OPENAI_MODEL if self.openai_active else None
 
     def default_model_for(self, provider: str) -> str:
         """Default model tag when manual mode omits an explicit model."""
         provider = provider.strip().lower()
-        if provider == "gemini":
-            return self.GEMINI_MODEL
         if provider == "openai":
             return self.OPENAI_MODEL
         return self.OLLAMA_MODEL

@@ -18,7 +18,6 @@ import pytest
 _TEST_DIR = tempfile.mkdtemp(prefix="mavroutiq-tests-")
 os.environ["DATABASE_PATH"] = os.path.join(_TEST_DIR, "test_mavroutiq.db")
 os.environ["STORE_PROMPTS"] = "true"
-os.environ["GEMINI_ENABLED"] = "false"
 os.environ["OPENAI_ENABLED"] = "false"
 os.environ["OLLAMA_NUM_CTX"] = "4096"
 # Auth is opt-in; tests toggle it explicitly (see tests/test_auth.py), so the

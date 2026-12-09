@@ -85,7 +85,7 @@ def run_configuration(config_name: str, routing_strategy: str, prompts: list[dic
         if routing_strategy == "fixed":
             # Strategy 1: Fixed single-model baseline
             primary = fixed_target
-            fallback = Target(provider="gemini", model=settings.GEMINI_MODEL) if settings.gemini_active else None
+            fallback = Target(provider="openai", model=settings.OPENAI_MODEL) if settings.openai_active else None
             dec_reason = "Fixed baseline model"
             cat_detected = cat_expected
 
@@ -195,7 +195,7 @@ def run_experiment_2(quick: bool = True):
             "system_ram": "16 GB",
             "os": "Windows",
             "ollama_model": settings.OLLAMA_MODEL,
-            "gemini_model": settings.GEMINI_MODEL,
+            "openai_model": settings.OPENAI_MODEL,
         },
         "configurations": [baseline_res, rule_res, ml_res],
     }

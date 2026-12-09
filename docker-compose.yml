@@ -4,7 +4,7 @@
 #   NGINX_TEMPLATE=tls docker compose up    TLS profile — certs required
 #   docker compose --profile ollama up      also start a bundled Ollama
 #
-# Secrets are read from .env (git-ignored): API_AUTH_TOKEN, GEMINI_API_KEY.
+# Secrets are read from .env (git-ignored): API_AUTH_TOKEN, OPENAI_API_KEY.
 # The browser never receives API_AUTH_TOKEN — nginx injects it at the edge.
 
 name: mavroutiq
@@ -26,14 +26,12 @@ services:
       # Secrets and deployment config — defaults keep the deployment closed
       # and privacy-preserving when .env omits them.
       API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_ENABLED: ${GEMINI_ENABLED:-false}
-      # Alternative cloud target: any OpenAI-compatible endpoint.
+      # NVIDIA NIM is the default cloud target; any OpenAI-compatible
+      # endpoint works through the same contract.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-z-ai/glm-5.3-flash}
       OPENAI_ENABLED: ${OPENAI_ENABLED:-false}
-      CLOUD_PROVIDER: ${CLOUD_PROVIDER:-auto}
       STORE_PROMPTS: ${STORE_PROMPTS:-false}
       # Provider/runtime tuning, inherited from .env when present.
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}

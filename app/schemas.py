@@ -69,7 +69,7 @@ class ClassificationResult(BaseModel):
 
 class RouteDecision(BaseModel):
     """Output from the routing engine."""
-    provider: str                             # "ollama" or "gemini"
+    provider: str                             # "ollama" or "openai"
     model: str                                # e.g. "qwen2.5:3b"
     reason: str                               # Why this target was chosen
     is_automatic: bool = True                 # False when user manually selected
@@ -101,7 +101,7 @@ class RouteRequest(BaseModel):
     )
     provider: str | None = Field(
         default=None,
-        description="Required when mode is 'manual'. E.g. 'ollama' or 'gemini'.",
+        description="Required when mode is 'manual'. E.g. 'ollama' or 'openai'.",
     )
     model: str | None = Field(
         default=None,
@@ -308,10 +308,6 @@ class SystemInfoResponse(BaseModel):
     ollama_base_url: str
     ollama_num_ctx: int
     ollama_think: bool
-    gemini_model: str
-    gemini_configured: bool
-    gemini_enabled: bool
-    gemini_active: bool
     openai_model: str
     openai_base_url: str
     openai_configured: bool

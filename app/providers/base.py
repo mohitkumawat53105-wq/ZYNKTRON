@@ -1,8 +1,8 @@
 """
 Base provider interface and custom exceptions.
 
-Every LLM provider adapter (Ollama, Gemini, etc.) must inherit from
-BaseProvider and implement generate() and is_available().
+Every LLM provider adapter (Ollama, OpenAI-compatible, etc.) must inherit
+from BaseProvider and implement generate() and is_available().
 
 The exception hierarchy defines which failures are eligible for
 automatic fallback and which are not.
@@ -76,7 +76,7 @@ class BaseProvider(ABC):
     @property
     @abstractmethod
     def name(self) -> str:
-        """Provider identifier, e.g. 'ollama' or 'gemini'."""
+        """Provider identifier, e.g. 'ollama' or 'openai'."""
         ...
 
     @property

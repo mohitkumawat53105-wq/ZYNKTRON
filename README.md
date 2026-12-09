@@ -29,7 +29,7 @@ User Prompt (React Dashboard / Streamlit / REST API)
        │
        ▼
  4. Bounded Fallback Execution (Max 1 retry; eligible errors only)
-    ├── Primary Target: Ollama (`qwen3.5:4b`) or Gemini Cloud
+    ├── Primary Target: Ollama (`qwen3.5:4b`) or NVIDIA NIM Cloud
     └── Fallback Target: Alternative Provider / Model
        │
        ▼
@@ -50,7 +50,7 @@ User Prompt (React Dashboard / Streamlit / REST API)
 | Frontend UI | React 19 + Vite + Tailwind CSS + Recharts | Primary dashboard: playground, registry, analytics, history, experiments |
 | Legacy UI | Streamlit | Retained until React reaches full parity |
 | Local LLM Engine | Ollama (`qwen3.5:4b`) | Fits within 4 GB VRAM budget; supports CPU fallback |
-| Cloud LLM | Google Gemini API (`gemini-2.0-flash`) | Optional cloud reasoning target |
+| Cloud LLM | NVIDIA NIM (`z-ai/glm-5.3-flash`) | Optional cloud reasoning target |
 | Machine Learning | Scikit-learn (TF-IDF + Logistic Regression) | Lightweight, interpretable classifier |
 | Storage & Logging | SQLite | Zero-infrastructure local database |
 | Data Processing | Pandas | Analytics aggregation |
@@ -85,7 +85,7 @@ MavRoutiq/
 │   │   ├── __init__.py          # Provider factory
 │   │   ├── base.py              # BaseProvider ABC & exception hierarchy
 │   │   ├── ollama_provider.py   # Ollama REST adapter
-│   │   └── gemini_provider.py   # Google GenAI cloud adapter
+│   │   └── openai_provider.py   # NVIDIA NIM / OpenAI-compatible adapter
 │   ├── router/
 │   │   ├── __init__.py
 │   │   ├── routing_engine.py    # Category-to-model selection & manual override
@@ -127,7 +127,7 @@ MavRoutiq/
 │   ├── test_classifiers.py      # Rule & ML classifier tests
 │   ├── test_database.py         # SQLite persistence & metrics tests
 │   ├── test_fallback.py         # Bounded fallback & error eligibility tests
-│   ├── test_providers.py        # Ollama & Gemini adapter tests
+│   ├── test_providers.py        # Ollama & NVIDIA NIM adapter tests
 │   └── test_routing.py          # Routing engine & manual override tests
 ├── .dockerignore
 ├── .env.example
@@ -145,7 +145,7 @@ MavRoutiq/
 
 | Member | Focus Area | Key Deliverables |
 |---|---|---|
-| **Member 1** | Backend & Provider Integration | FastAPI routes, Ollama adapter, Gemini adapter, error normalization |
+| **Member 1** | Backend & Provider Integration | FastAPI routes, Ollama adapter, NVIDIA NIM adapter, error normalization |
 | **Member 2** | Intelligence & Routing Policy | Rule classifier, TF-IDF ML model, routing engine, fallback manager |
 | **Member 3** | UI, Storage & Evaluation | React dashboard, SQLite analytics, pytest suite, benchmark scripts |
 
@@ -170,16 +170,14 @@ Copy `.env.example` to `.env`:
 ```powershell
 Copy-Item .env.example .env
 ```
-*(Optional: add `GEMINI_API_KEY` from Google AI Studio, or `OPENAI_API_KEY` + `OPENAI_BASE_URL` for any OpenAI-compatible provider (OpenAI, OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). MavRoutiq works 100% offline with Ollama if both are left blank. Keep `*_ENABLED=false` unless billing/quota for the key is confirmed.)*
+*(Optional: add `OPENAI_API_KEY` for NVIDIA NIM, or point `OPENAI_BASE_URL` + `OPENAI_MODEL` at any OpenAI-compatible provider (OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). MavRoutiq works 100% offline with Ollama if the cloud key is left blank. Keep `OPENAI_ENABLED=false` unless cloud credit is confirmed.)*
 
 Relevant runtime flags:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GEMINI_ENABLED` | `false` | Allows Gemini cloud routing. A key alone is not enough. |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | — / `https://api.openai.com/v1` / `gpt-4o-mini` | Alternative cloud provider: any OpenAI-compatible endpoint. |
-| `OPENAI_ENABLED` | `false` | Allows OpenAI-compatible cloud routing. Same opt-in rule as Gemini. |
-| `CLOUD_PROVIDER` | `auto` | Which cloud target auto-routing uses when several are enabled: `auto`, `gemini`, or `openai`. |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | — / `https://integrate.api.nvidia.com/v1` / `z-ai/glm-5.3-flash` | NVIDIA NIM cloud target; any OpenAI-compatible endpoint works. |
+| `OPENAI_ENABLED` | `false` | Allows cloud routing. A key alone is not enough. |
 | `STORE_PROMPTS` | `false` | Stores prompt text in SQLite for local search. Off by default for privacy. |
 | `OLLAMA_NUM_CTX` | `4096` | Local context window. |
 | `OLLAMA_NUM_PREDICT` | `512` | Default max generated tokens. |
@@ -277,7 +275,7 @@ Two links, two behaviors — same app:
 1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/MavRoutiq.git && git push -u origin main` (auth via `gh auth login` or a PAT).
 2. Render dashboard → **New → Blueprint** → select the repo. Render reads `render.yaml`.
 3. When prompted, paste `OPENAI_API_KEY` (your `nvapi-…` NIM key). Deploy (~5 min: builds the Docker image, including the UI).
-4. You get a permanent `https://mavroutiq-*.onrender.com` URL. Set `OPENAI_ENABLED=true`, `CLOUD_PROVIDER=openai` come from the blueprint — nothing else to configure.
+4. You get a permanent `https://mavroutiq-*.onrender.com` URL. `OPENAI_ENABLED=true` and the NVIDIA NIM endpoint come from the blueprint — nothing else to configure.
 
 Notes for 8B:
 - The cloud instance has no Ollama, so the Models page honestly shows the local target as unavailable; general/summarization prompts whose primary target is local **automatically retry on NIM** (bounded fallback, `app/router/fallback.py`).
@@ -374,8 +372,8 @@ Configuration is read from `.env` (git-ignored) with safe defaults:
 |---|---|---|
 | `API_AUTH_TOKEN` | *(empty)* | Shared bearer token for every endpoint except `/health`. **Set this for any network-exposed deployment** — an unauthenticated API can be driven by anyone who can reach it. |
 | `STORE_PROMPTS` | `false` | Prompt bodies in History. Keep off for shared deployments. |
-| `GEMINI_ENABLED` | `false` | Cloud routing stays opt-in. |
-| `OPENAI_API_KEY` / `OPENAI_ENABLED` | *(empty)* / `false` | Alternative OpenAI-compatible cloud target; also opt-in. |
+| `OPENAI_ENABLED` | `false` | Cloud routing stays opt-in. |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | *(empty)* / NVIDIA NIM / `z-ai/glm-5.3-flash` | Cloud target; any OpenAI-compatible endpoint. |
 | `WEB_PORT` | `8080` | Published UI port. |
 | `NGINX_TEMPLATE` | `http` | `http` or `tls` nginx profile. |
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | Ollama on the host. |
@@ -406,7 +404,7 @@ before — authentication is opt-in via `API_AUTH_TOKEN` and disabled when unset
 - Local inference latency depends directly on GPU VRAM availability and hardware offload. Warm runs still take several seconds.
 - Rule-based classification can be sensitive to rare phrasing, while small-sample ML models require careful probability calibration.
 - MavRoutiq logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
-- Gemini may reject generation with HTTP 403 even when the key and model metadata are valid. `GEMINI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. The same applies to the OpenAI-compatible provider (`OPENAI_ENABLED=false`): when Gemini is unusable, set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_ENABLED=true` to route cloud traffic through a different model instead.
+- NVIDIA NIM may reject generation with HTTP 403/402 even when the key and model metadata are valid. `OPENAI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. Set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (the shipped defaults target `https://integrate.api.nvidia.com/v1` with `z-ai/glm-5.3-flash`), then enable cloud routing only after confirming credit.
 - A provider failure is returned as HTTP 200 with `status: "failure"` and an error type. The React UI treats that as a failure; it never masks provider errors as success.
 - Fallback is capped at one attempt and requires a genuinely distinct configured target. With only one usable local target, a local outage cannot be rescued.
 - The checked-in routing evaluation is a smoke test; only the classification report supports comparative claims.

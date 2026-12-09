@@ -3,7 +3,7 @@ Routing Decision Engine.
 
 Maps predicted task categories to the optimal LLM provider and model.
 Supports both automatic intelligent routing and manual user override.
-Adapts routing dynamically based on available credentials (e.g. Gemini key).
+Adapts routing dynamically to the configured NVIDIA NIM cloud target.
 """
 
 from __future__ import annotations
@@ -27,12 +27,10 @@ class RoutingPolicy:
         local_general = Target(provider="ollama", model=settings.OLLAMA_MODEL)
         local_coding = Target(provider="ollama", model=settings.OLLAMA_CODING_MODEL or settings.OLLAMA_MODEL)
 
-        # Cloud defaults (only when a key is present AND cloud routing is enabled).
-        # settings.cloud_provider resolves Gemini vs the OpenAI-compatible target.
-        cloud_provider = settings.cloud_provider
+        # Cloud target (only when a key is present AND cloud routing is enabled).
         cloud_target = (
-            Target(provider=cloud_provider, model=settings.cloud_model)
-            if cloud_provider and settings.cloud_model
+            Target(provider="openai", model=settings.OPENAI_MODEL)
+            if settings.openai_active
             else None
         )
         has_cloud = cloud_target is not None
@@ -76,10 +74,9 @@ class RoutingPolicy:
         }
 
     def get_targets(self, category: TaskCategory) -> tuple[Target, Target | None]:
-        cloud_provider = settings.cloud_provider
         cloud_target = (
-            Target(provider=cloud_provider, model=settings.cloud_model)
-            if cloud_provider and settings.cloud_model
+            Target(provider="openai", model=settings.OPENAI_MODEL)
+            if settings.openai_active
             else None
         )
         return self.rules.get(
@@ -119,9 +116,8 @@ class RoutingEngine:
 
             # In manual mode, fallback to a genuinely distinct, configured target.
             if provider == "ollama":
-                cloud_provider = settings.cloud_provider
-                if cloud_provider and settings.cloud_model:
-                    fallback = Target(provider=cloud_provider, model=settings.cloud_model)
+                if settings.openai_active:
+                    fallback = Target(provider="openai", model=settings.OPENAI_MODEL)
                 elif settings.OLLAMA_CODING_MODEL and settings.OLLAMA_CODING_MODEL != model:
                     fallback = Target(provider="ollama", model=settings.OLLAMA_CODING_MODEL)
                 else:

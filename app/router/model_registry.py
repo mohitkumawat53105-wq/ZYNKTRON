@@ -92,20 +92,12 @@ _LOCAL_CODING_CAPABILITY = {
     "general": 0.55, "summarization": 0.50, "math": 0.40,
     "reasoning": 0.35, "coding": 0.60, "unknown": 0.50,
 }
-_GEMINI_CAPABILITY = {
-    "general": 0.85, "summarization": 0.90, "math": 0.80,
-    "reasoning": 0.80, "coding": 0.80, "unknown": 0.80,
-}
 _NIM_GLM_CAPABILITY = {
     "general": 0.80, "summarization": 0.85, "math": 0.85,
     "reasoning": 0.85, "coding": 0.85, "unknown": 0.80,
 }
 
 _LOCAL_COST_SOURCE = "local inference - no API charge (electricity/hardware excluded)"
-_GEMINI_COST_SOURCE = (
-    "Google AI Studio list price, checked 2026-12 "
-    "(aistudio.google.com/docs/pricing)"
-)
 # NVIDIA does not publish a per-token price for the hosted catalog (it is a
 # free credit allowance); this is the model vendor's published list price.
 _NIM_COST_SOURCE = (
@@ -181,22 +173,8 @@ def build_registry() -> list[ModelProfile]:
             )
         )
 
-    # Gemini (opt-in).
-    if settings.gemini_active:
-        profiles.append(
-            ModelProfile(
-                provider="gemini",
-                model=settings.GEMINI_MODEL,
-                kind="cloud",
-                capability=dict(_GEMINI_CAPABILITY),
-                cost_in_per_mtok=_env_float_or("GEMINI_PRICE_INPUT_PER_MTOK", 0.10),
-                cost_out_per_mtok=_env_float_or("GEMINI_PRICE_OUTPUT_PER_MTOK", 0.40),
-                cost_source=_GEMINI_COST_SOURCE,
-                latency_prior="fast",
-            )
-        )
-
-    # OpenAI-compatible target, e.g. NVIDIA NIM (opt-in).
+    # NVIDIA NIM / OpenAI-compatible target (opt-in). This is the only cloud
+    # contract the registry supports.
     if settings.openai_active:
         profiles.append(
             ModelProfile(

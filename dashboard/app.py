@@ -149,10 +149,8 @@ with st.sidebar:
     st.divider()
     st.markdown("### Settings")
     st.write(f"**Default Ollama:** `{settings.OLLAMA_MODEL}`")
-    st.write(f"**Gemini Model:** `{settings.GEMINI_MODEL}`")
-    st.write(f"**Gemini Key:** {'Configured ✅' if settings.gemini_available else 'Not Set 💻'}")
     st.write(
-        f"**OpenAI-compatible:** `{settings.OPENAI_MODEL}` @ `{settings.OPENAI_BASE_URL}` — "
+        f"**NVIDIA NIM:** `{settings.OPENAI_MODEL}` @ `{settings.OPENAI_BASE_URL}` — "
         f"{'Configured ✅' if settings.openai_available else 'Not Set 💻'}"
     )
     st.write(f"**Active Cloud Target:** `{settings.cloud_provider or 'none (local only)'}`")
@@ -192,12 +190,11 @@ with tab_chat:
         if is_manual:
             manual_provider = st.selectbox(
                 "Select Provider",
-                options=["ollama", "gemini", "openai"],
+                options=["ollama", "openai"],
                 index=0,
             )
             model_options = {
                 "ollama": [settings.OLLAMA_MODEL, settings.OLLAMA_CODING_MODEL or "qwen2.5-coder:3b"],
-                "gemini": [settings.GEMINI_MODEL],
                 "openai": [settings.OPENAI_MODEL],
             }
             manual_model = st.selectbox(

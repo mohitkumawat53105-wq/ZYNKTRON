@@ -50,7 +50,7 @@ class Orchestrator:
 
     def list_available_models(self) -> list[ModelInfo]:
         """Check configured targets and report honest availability details."""
-        from app.providers import GeminiProvider, OllamaProvider, OpenAIProvider
+        from app.providers import OllamaProvider, OpenAIProvider
 
         models: list[ModelInfo] = []
 
@@ -110,49 +110,12 @@ class Orchestrator:
                 )
             )
 
-        # ── Gemini cloud model ──────────────────────────────
-        gemini = GeminiProvider(model=settings.GEMINI_MODEL)
-        configured = settings.gemini_available
-        enabled = settings.GEMINI_ENABLED
-        metadata_ok = False
-        detail = "Gemini API key is not configured."
-
-        if configured:
-            metadata_ok, metadata_detail = gemini.check_model_access()
-            if not enabled:
-                detail = (
-                    "API key is configured, but cloud routing is disabled "
-                    "(GEMINI_ENABLED=false). Enable it only after confirming billing/quota."
-                )
-            elif metadata_ok:
-                detail = f"Cloud routing enabled. {metadata_detail}"
-            else:
-                detail = f"Cloud routing enabled, but model metadata failed: {metadata_detail}"
-
-        models.append(
-            ModelInfo(
-                provider="gemini",
-                model=settings.GEMINI_MODEL,
-                available=configured and enabled and metadata_ok,
-                kind="cloud",
-                configured=configured,
-                enabled=enabled,
-                reachable=metadata_ok,
-                verification="model_metadata" if metadata_ok else "credential_presence",
-                role="cloud",
-                is_default=False,
-                context_window=None,
-                base_url=None,
-                detail=detail,
-            )
-        )
-
-        # ── OpenAI-compatible cloud model ───────────────────
+        # ── NVIDIA NIM / OpenAI-compatible cloud model ──────
         openai = OpenAIProvider(model=settings.OPENAI_MODEL)
         oa_configured = settings.openai_available
         oa_enabled = settings.OPENAI_ENABLED
         oa_metadata_ok = False
-        oa_detail = "OpenAI-compatible API key is not configured."
+        oa_detail = "NVIDIA NIM API key is not configured (OPENAI_API_KEY)."
 
         if oa_configured:
             oa_metadata_ok, oa_metadata_detail = openai.check_model_access()

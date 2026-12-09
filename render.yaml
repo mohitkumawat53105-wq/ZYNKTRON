@@ -28,11 +28,6 @@ services:
         value: z-ai/glm-5.3-flash
       - key: OPENAI_ENABLED
         value: "true"
-      # Which cloud target auto-routing uses; Gemini stays off (403 quota).
-      - key: CLOUD_PROVIDER
-        value: openai
-      - key: GEMINI_ENABLED
-        value: "false"
       # Privacy: prompt text is not persisted (metadata-only history).
       - key: STORE_PROMPTS
         value: "false"

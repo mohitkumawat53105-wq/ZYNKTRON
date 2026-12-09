@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { API_ORIGIN, fetchModels, fetchSystemInfo, type ModelInfo } from '@/lib/api'
-import { formatDateTime, formatNumber, titleCase } from '@/lib/format'
+import { formatDateTime, formatNumber, providerLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function ModelCard({ model }: { model: ModelInfo }) {
@@ -43,7 +43,7 @@ function ModelCard({ model }: { model: ModelInfo }) {
               {model.is_default && <Badge variant="accent">default</Badge>}
               <Badge variant="muted">{model.role}</Badge>
             </div>
-            <CardDescription className="mt-0.5">{titleCase(model.provider)} · {model.kind}</CardDescription>
+            <CardDescription className="mt-0.5">{providerLabel(model.provider)} · {model.kind}</CardDescription>
           </div>
         </div>
         <span
@@ -157,7 +157,7 @@ export function ModelsPage() {
         <EmptyState
           icon={Boxes}
           title="No model targets configured"
-          description="Set OLLAMA_MODEL and GEMINI_API_KEY in the server environment, then refresh."
+          description="Set OLLAMA_MODEL and OPENAI_API_KEY in the server environment, then refresh."
         />
       )}
 
@@ -181,27 +181,21 @@ export function ModelsPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-[11.5px] leading-relaxed text-foreground/55">
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>Gemini key configured</span>
-              <Badge variant={system?.gemini_configured ? 'success' : 'muted'}>
-                {system ? (system.gemini_configured ? 'yes' : 'no') : '—'}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>OpenAI-compatible key configured</span>
+              <span>NVIDIA NIM key configured</span>
               <Badge variant={system?.openai_configured ? 'success' : 'muted'}>
                 {system ? (system.openai_configured ? 'yes' : 'no') : '—'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
               <span>Cloud generation enabled</span>
-              <Badge variant={system?.gemini_active || system?.openai_active ? 'success' : 'warning'}>
-                {system ? (system.gemini_active || system.openai_active ? 'enabled' : 'disabled') : '—'}
+              <Badge variant={system?.openai_active ? 'success' : 'warning'}>
+                {system ? (system.openai_active ? 'enabled' : 'disabled') : '—'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
               <span>Active cloud target</span>
               <Badge variant={system?.cloud_provider ? 'accent' : 'muted'}>
-                {system ? (system.cloud_provider ? system.cloud_provider : 'none') : '—'}
+                {system ? (system.cloud_provider ? providerLabel(system.cloud_provider) : 'none') : '—'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
@@ -226,13 +220,13 @@ export function ModelsPage() {
               <span className="font-mono text-foreground/55"> /api/tags</span> and the configured model tag is installed.
             </p>
             <p>
-              <span className="text-foreground/65">Gemini</span> is available only when a key exists, cloud routing is
-              explicitly enabled, and model metadata is reachable. A key alone does not imply usable quota.
+              <span className="text-foreground/65">NVIDIA NIM</span> is available only when a key exists, cloud routing is
+              explicitly enabled, and model metadata is reachable. A key alone does not imply usable credit.
             </p>
             <p>
               <span className="text-foreground/65">OpenAI-compatible</span> targets follow the same rule and can point at
               any <span className="font-mono text-foreground/55">/chat/completions</span> endpoint via{' '}
-              <span className="font-mono text-foreground/55">OPENAI_BASE_URL</span> — OpenAI, OpenRouter, Groq, DeepSeek,
+              <span className="font-mono text-foreground/55">OPENAI_BASE_URL</span> — OpenRouter, Groq, DeepSeek,
               Together, or a local vLLM/LM Studio server.
             </p>
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/15 bg-amber-400/[0.035] px-3 py-2 text-[10.5px] text-amber-200/60">

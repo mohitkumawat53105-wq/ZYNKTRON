@@ -34,6 +34,7 @@ import {
   formatNumber,
   formatRatio,
   formatRelative,
+  providerLabel,
   titleCase,
   truncate,
 } from '@/lib/format'
@@ -81,7 +82,15 @@ export function HistoryPage() {
   const end = Math.min((page + 1) * PAGE_SIZE, total)
   const hasFilters =
     Boolean(search) || category !== 'all' || status !== 'all' || provider !== 'all' || mode !== 'all'
-  const providers = Array.from(new Set((modelsQuery.data?.models ?? []).map((model) => model.provider)))
+  // Current targets plus any legacy providers still present in the loaded
+  // page of history (e.g. records from retired providers), so historical rows stay
+  // filterable without naming retired providers in the UI.
+  const providers = Array.from(
+    new Set([
+      ...(modelsQuery.data?.models ?? []).map((model) => model.provider),
+      ...records.map((record) => record.final_provider).filter(Boolean),
+    ]),
+  )
 
   const updateFilter = (setter: (value: string) => void) => (value: string) => {
     setter(value)
@@ -185,9 +194,9 @@ export function HistoryPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All providers</SelectItem>
-                  {(providers.length ? providers : ['ollama', 'gemini', 'openai']).map((value) => (
+                  {(providers.length ? providers : ['ollama', 'openai']).map((value) => (
                     <SelectItem key={value} value={value}>
-                      {titleCase(value)}
+                      {providerLabel(value)}
                     </SelectItem>
                   ))}
                 </SelectContent>

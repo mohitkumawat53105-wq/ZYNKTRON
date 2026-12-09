@@ -29,7 +29,7 @@ class TestFallbackManager:
         mock_get_provider.return_value = mock_provider
 
         primary = Target("ollama", "qwen3.5:4b")
-        fallback = Target("gemini", "gemini-2.0-flash")
+        fallback = Target("openai", "z-ai/glm-5.3-flash")
 
         outcome = FallbackManager.execute(primary, fallback, "Hello")
 
@@ -46,8 +46,8 @@ class TestFallbackManager:
         mock_fallback = MagicMock()
         mock_fallback.generate.return_value = ProviderResponse(
             text="Fallback answer",
-            provider="gemini",
-            model="gemini-2.0-flash",
+            provider="openai",
+            model="z-ai/glm-5.3-flash",
         )
 
         def side_effect(provider, model):
@@ -56,13 +56,13 @@ class TestFallbackManager:
         mock_get_provider.side_effect = side_effect
 
         primary = Target("ollama", "qwen3.5:4b")
-        fallback = Target("gemini", "gemini-2.0-flash")
+        fallback = Target("openai", "z-ai/glm-5.3-flash")
 
         outcome = FallbackManager.execute(primary, fallback, "Hello", allow_fallback=True)
 
         assert outcome.status == RequestStatus.SUCCESS
         assert outcome.fallback_used is True
-        assert outcome.final_provider == "gemini"
+        assert outcome.final_provider == "openai"
         assert outcome.response.text == "Fallback answer"
         assert outcome.error_type == "ProviderUnavailable"
 
@@ -74,7 +74,7 @@ class TestFallbackManager:
         mock_fallback = MagicMock()
         mock_get_provider.return_value = mock_primary
 
-        primary = Target("gemini", "gemini-2.0-flash")
+        primary = Target("openai", "z-ai/glm-5.3-flash")
         fallback = Target("ollama", "qwen3.5:4b")
 
         outcome = FallbackManager.execute(primary, fallback, "Hello", allow_fallback=True)
@@ -98,7 +98,7 @@ class TestFallbackManager:
         mock_get_provider.side_effect = side_effect
 
         primary = Target("ollama", "qwen3.5:4b")
-        fallback = Target("gemini", "gemini-2.0-flash")
+        fallback = Target("openai", "z-ai/glm-5.3-flash")
 
         outcome = FallbackManager.execute(primary, fallback, "Hello", allow_fallback=True)
 

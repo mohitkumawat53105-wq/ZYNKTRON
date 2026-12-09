@@ -353,7 +353,7 @@ export function ExperimentsPage() {
                   <ul className="list-disc space-y-1 pl-4 text-foreground/55">
                     <li>
                       Every configuration routed all prompts to <span className="font-mono">ollama:{routing.hardware_environment?.ollama_model ?? 'local model'}</span>.
-                      With Gemini unavailable, the strategies had no distinct targets to choose between.
+                      With no enabled cloud target at the time, the strategies had no distinct targets to choose between.
                     </li>
                     <li>Every recorded quality score is {formatNumber(routing.configurations[0]?.avg_quality_score)}/5, so no quality difference is observable.</li>
                     <li>The evaluation script used a small token budget; these latencies do not represent the API default configuration.</li>

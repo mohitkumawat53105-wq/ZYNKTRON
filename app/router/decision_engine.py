@@ -35,7 +35,7 @@ import time
 from dataclasses import dataclass
 
 from app.config import settings
-from app.providers import GeminiProvider, OllamaProvider, OpenAIProvider
+from app.providers import OllamaProvider, OpenAIProvider
 from app.router.model_registry import (
     COST_REFERENCE_USD,
     ModelProfile,
@@ -101,9 +101,6 @@ class _AvailabilityCache:
         try:
             if profile.provider == "ollama":
                 return OllamaProvider(model=profile.model).is_model_available(profile.model)
-            if profile.provider == "gemini":
-                ok, _ = GeminiProvider(model=profile.model).check_model_access()
-                return ok
             if profile.provider == "openai":
                 ok, _ = OpenAIProvider(model=profile.model).check_model_access()
                 return ok

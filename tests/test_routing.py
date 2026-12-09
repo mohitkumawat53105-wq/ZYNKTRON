@@ -17,7 +17,7 @@ class TestRoutingEngine:
     def test_automatic_routing_coding(self):
         decision, fallback = self.router.decide(TaskCategory.CODING, mode=RoutingMode.AUTO)
         assert decision.is_automatic is True
-        assert decision.provider in ("ollama", "gemini", "openai")
+        assert decision.provider in ("ollama", "openai")
         assert "coding" in decision.reason.lower()
         assert fallback is None or (fallback.provider, fallback.model) != (decision.provider, decision.model)
 
@@ -35,7 +35,7 @@ class TestRoutingEngine:
 
         for category in TaskCategory:
             _, fallback = self.router.decide(category, mode=RoutingMode.AUTO)
-            assert fallback is None or fallback.provider not in ("gemini", "openai")
+            assert fallback is None or fallback.provider not in ("openai",)
 
     def test_manual_override(self):
         decision, fallback = self.router.decide(

@@ -95,6 +95,14 @@ export function titleCase(value: string | null | undefined): string {
   return value.replace(/[_-]/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
+/** Human label for a provider id. The wire id stays "openai" because the
+ * endpoint speaks the OpenAI protocol, but the UI names the shipped cloud. */
+export function providerLabel(provider: string | null | undefined): string {
+  if (!provider) return '—'
+  if (provider.toLowerCase() === 'openai') return 'NVIDIA NIM'
+  return titleCase(provider)
+}
+
 export function truncate(value: string, length = 120): string {
   if (value.length <= length) return value
   return `${value.slice(0, length - 1).trimEnd()}…`

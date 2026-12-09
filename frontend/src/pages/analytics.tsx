@@ -47,6 +47,7 @@ import {
   formatRatio,
   formatRelative,
   formatUsd,
+  providerLabel,
   titleCase,
 } from '@/lib/format'
 
@@ -345,7 +346,7 @@ export function AnalyticsPage() {
                                       className="size-1.5 rounded-full"
                                       style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
                                     />
-                                    {titleCase(entry.name)}
+                                    {providerLabel(entry.name)}
                                   </span>
                                   <span className="font-mono text-[10px] text-foreground/50">
                                     {summary ? `${summary.count} ok` : '0 ok'} / {formatNumber(entry.value)}

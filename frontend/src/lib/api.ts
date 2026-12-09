@@ -1,7 +1,7 @@
 /**
  * Typed client for the MavRoutiq FastAPI backend.
  *
- * The Gemini API key and all provider credentials live server-side only.
+ * All provider credentials (NVIDIA NIM, Ollama) live server-side only.
  * The browser never receives or stores secrets.
  */
 
@@ -79,10 +79,6 @@ export interface SystemInfo {
   ollama_base_url: string
   ollama_num_ctx: number
   ollama_think: boolean
-  gemini_model: string
-  gemini_configured: boolean
-  gemini_enabled: boolean
-  gemini_active: boolean
   openai_model: string
   openai_base_url: string
   openai_configured: boolean

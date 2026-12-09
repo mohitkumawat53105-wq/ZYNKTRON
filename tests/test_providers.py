@@ -11,7 +11,6 @@ from unittest.mock import MagicMock, patch
 from app.providers import (
     FALLBACK_ELIGIBLE,
     FALLBACK_INELIGIBLE,
-    GeminiProvider,
     OllamaProvider,
     OpenAIProvider,
     ProviderAuthenticationError,
@@ -96,55 +95,6 @@ class TestOllamaProvider:
         assert provider.is_available() is False
 
 
-class TestGeminiProvider:
-    """Test Gemini adapter and error handling."""
-
-    def test_gemini_is_available_without_key(self):
-        provider = GeminiProvider(api_key="", model="gemini-test")
-        assert provider.is_available() is False
-
-    def test_gemini_generate_raises_auth_error_when_no_key(self):
-        provider = GeminiProvider(api_key="", model="gemini-test")
-        with pytest.raises(ProviderAuthenticationError):
-            provider.generate("Hi")
-
-    def test_gemini_is_available_with_key(self):
-        provider = GeminiProvider(api_key="valid-key", model="gemini-test")
-        assert provider.is_available() is True
-
-    @patch("app.providers.gemini_provider.settings.GEMINI_ENABLED", True)
-    @patch("app.providers.gemini_provider.GeminiProvider._get_client")
-    def test_gemini_generate_success(self, mock_get_client):
-        mock_client = MagicMock()
-        mock_res = MagicMock()
-        mock_res.text = "Hello from mock Gemini"
-        mock_res.usage_metadata.prompt_token_count = 5
-        mock_res.usage_metadata.candidates_token_count = 15
-        mock_client.models.generate_content.return_value = mock_res
-        mock_get_client.return_value = mock_client
-
-        provider = GeminiProvider(api_key="test-key", model="gemini-test")
-        res = provider.generate("Hello")
-
-        assert isinstance(res, ProviderResponse)
-        assert res.text == "Hello from mock Gemini"
-        assert res.provider == "gemini"
-        assert res.input_tokens == 5
-        assert res.output_tokens == 15
-
-    @patch("app.providers.gemini_provider.settings.GEMINI_ENABLED", True)
-    @patch("app.providers.gemini_provider.GeminiProvider._get_client")
-    def test_gemini_rate_limit_error(self, mock_get_client):
-        mock_client = MagicMock()
-        mock_client.models.generate_content.side_effect = Exception("429 Resource exhausted: quota exceeded")
-        mock_get_client.return_value = mock_client
-
-        provider = GeminiProvider(api_key="test-key", model="gemini-test")
-        with pytest.raises(ProviderRateLimited):
-            provider.generate("Hello")
-        assert issubclass(ProviderRateLimited, FALLBACK_ELIGIBLE)
-
-
 class TestProviderFactory:
     """Test get_provider factory."""
 
@@ -153,15 +103,10 @@ class TestProviderFactory:
         assert isinstance(p, OllamaProvider)
         assert p.model_name == "qwen3.5:4b"
 
-    def test_get_gemini_provider(self):
-        p = get_provider("gemini", "gemini-2.0-flash")
-        assert isinstance(p, GeminiProvider)
-        assert p.model_name == "gemini-2.0-flash"
-
     def test_get_openai_provider(self):
-        p = get_provider("openai", "gpt-4o-mini")
+        p = get_provider("openai", "z-ai/glm-5.3-flash")
         assert isinstance(p, OpenAIProvider)
-        assert p.model_name == "gpt-4o-mini"
+        assert p.model_name == "z-ai/glm-5.3-flash"
 
     def test_get_unknown_provider(self):
         with pytest.raises(ValueError):

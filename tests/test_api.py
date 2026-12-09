@@ -113,11 +113,10 @@ class TestEnrichedApiContract:
         assert response.status_code == 200
         data = response.json()
         assert data["version"]
-        assert "gemini_configured" in data
         assert "openai_configured" in data
         assert "cloud_provider" in data
-        assert "gemini_enabled" in data
         assert "store_prompts" in data
+        assert "gemini" not in str(data).lower()
         assert "api_key" not in str(data).lower()
 
     def test_experiments_returns_real_reports(self, client):

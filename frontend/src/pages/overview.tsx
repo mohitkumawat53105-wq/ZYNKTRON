@@ -28,6 +28,7 @@ import {
   formatNumber,
   formatRatio,
   formatRelative,
+  providerLabel,
   titleCase,
   truncate,
 } from '@/lib/format'
@@ -273,7 +274,7 @@ export function OverviewPage() {
                                   className="size-1.5 rounded-full"
                                   style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
                                 />
-                                {titleCase(entry.name)}
+                                {providerLabel(entry.name)}
                               </span>
                               <span className="font-mono text-[10.5px] text-foreground/50">{formatNumber(entry.value)}</span>
                             </div>
@@ -373,10 +374,8 @@ export function OverviewPage() {
               <div className="text-[11.5px] font-medium text-foreground/70">Cloud routing</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
                 {system.cloud_provider
-                  ? `Active target: ${system.cloud_provider}`
-                  : `Gemini key ${system.gemini_configured ? 'configured' : 'missing'} · OpenAI-compatible key ${
-                      system.openai_configured ? 'configured' : 'missing'
-                    }`}
+                  ? `Active target: ${providerLabel(system.cloud_provider)}`
+                  : `NVIDIA NIM key ${system.openai_configured ? 'configured' : 'missing'}`}
                 {' · cloud '}
                 <span className="font-mono text-foreground/55">
                   {system.cloud_provider ? 'enabled' : 'disabled'}

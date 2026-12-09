@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatMs, formatRatio, formatTokens, titleCase, truncate } from './format'
+import { formatMs, formatRatio, formatTokens, providerLabel, titleCase, truncate } from './format'
 
 describe('format helpers', () => {
   it('formats latency using readable units', () => {
@@ -26,6 +26,12 @@ describe('format helpers', () => {
     expect(titleCase('rule_based')).toBe('Rule Based')
     expect(titleCase('ollama')).toBe('Ollama')
     expect(titleCase(null)).toBe('—')
+  })
+
+  it('names the OpenAI-compatible cloud target as NVIDIA NIM', () => {
+    expect(providerLabel('openai')).toBe('NVIDIA NIM')
+    expect(providerLabel('ollama')).toBe('Ollama')
+    expect(providerLabel(null)).toBe('—')
   })
 
   it('truncates long text at a stable boundary', () => {
