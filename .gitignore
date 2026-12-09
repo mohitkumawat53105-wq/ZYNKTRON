@@ -32,6 +32,7 @@ data/*.db-shm
 data/*.sqlite*
 data/*.db.bak
 data/*.bak
+data/backups/
 
 # ML model artifacts
 models/*.joblib

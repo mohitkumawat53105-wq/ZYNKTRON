@@ -526,6 +526,19 @@ export function ExperimentsPage() {
                 </div>
               </div>
 
+              {strategy.strategies.some((row) => row.success_rate_pct < 50) && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-400/[0.035] px-4 py-3">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-400/70" />
+                  <div className="space-y-1 text-[11px] leading-relaxed text-amber-100/60">
+                    <p className="font-medium text-amber-200/80">This run includes strategies that failed most calls.</p>
+                    <p className="text-foreground/55">
+                      Provider availability can dominate the comparison. Read the success column before citing
+                      latency, cost, or quality.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <Card>
                 <CardHeader className="flex-row items-start justify-between">
                   <div>

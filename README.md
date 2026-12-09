@@ -316,7 +316,7 @@ The runner compares three configurations on the same benchmark prompt suite:
 
 1. **strong_only** — always the strongest configured target (pure policy, no fallback)
 2. **cheap_only** — always the cheapest target (pure policy, no fallback)
-3. **random** — uniform random target (pure policy, no fallback)
+3. **random** — uniform random target (bounded fallback)
 4. **rule_based** — legacy keyword-rule routing (bounded fallback)
 5. **ml_router** — proposed system: multi-dimensional classification + 5-factor decision engine, capability gate, confidence escalation and quality-gate escalation (bounded fallback)
 
