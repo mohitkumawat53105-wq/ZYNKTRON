@@ -639,7 +639,7 @@ export function ExperimentsPage() {
                     </table>
                   </div>
                   <div className="space-y-1.5 px-5 pt-3 text-[10px] leading-relaxed text-foreground/45">
-                    {strategy.caveats.slice(0, 3).map((caveat) => (
+                    {strategy.caveats.slice(0, 5).map((caveat) => (
                       <p key={caveat}>• {caveat}</p>
                     ))}
                   </div>
