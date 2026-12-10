@@ -321,6 +321,8 @@ Reproduce:
 
 Lower worker counts avoid cloud rate limits and local-VRAM contention. A cheaper strategy is not credited with savings when it fails calls: `cost_reduction_pct_vs_strong` is withheld if its success rate is more than 5 points below strong-only, or if any successful call lacks token/price data.
 
+> **Current report status:** the checked-in 120-prompt run is real but provider-limited. NVIDIA returned HTTP 429 after 62 `ml_router` calls, and the local Ollama target timed out on `cheap_only` at the 512-token budget. The report states both limitations and withholds cost savings where success rates are not comparable; re-run after the NIM quota resets and with Ollama healthy before citing the full comparison.
+
 Honesty notes carried in the report itself: quality averages cover successful answers only (read with success rate), classification accuracy ≠ routing effectiveness, pricing columns are vendor list prices with provenance (NVIDIA's hosted catalog bills free credits), and router overhead is $0 in API spend but **not** free in wall-clock time.
 
 ---
