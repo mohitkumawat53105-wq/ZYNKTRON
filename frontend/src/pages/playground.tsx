@@ -40,7 +40,7 @@ import {
 } from '@/lib/api'
 import { useByok } from '@/lib/byok'
 import { cn } from '@/lib/utils'
-import { formatMs, formatNumber, formatRatio, formatUsd, providerLabel, titleCase } from '@/lib/format'
+import { formatMs, formatNumber, providerLabel, titleCase } from '@/lib/format'
 
 const PRESETS = [
   {
@@ -95,93 +95,6 @@ function SliderRow({
         step={step}
         onValueChange={(next) => onChange(next[0] ?? value)}
       />
-    </div>
-  )
-}
-
-function RoutingTrace({ result }: { result: RouteResponse }) {
-  const confidence = result.classification_confidence
-  const dims = result.dimensions
-  return (
-    <div className="rounded-xl border border-foreground/[0.07] bg-card">
-      <div className="flex items-center gap-2 border-b border-foreground/[0.06] px-4 py-2.5">
-        <Info className="size-3.5 text-foreground/45" />
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-foreground/50">Routing trace</span>
-      </div>
-      <div className="grid gap-px bg-foreground/[0.05] sm:grid-cols-3">
-        <div className="bg-foreground/[0.04] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Classification</div>
-          <div className="mt-1.5 flex items-center gap-2">
-            <span className="text-[12px] font-medium text-foreground/80">{titleCase(result.category)}</span>
-            {confidence !== null && (
-              <span className="font-mono text-[10px] text-foreground/50">{formatRatio(confidence)}</span>
-            )}
-          </div>
-          {dims && (
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              <Badge variant="muted">{dims.complexity} complexity</Badge>
-              <Badge variant="muted">accuracy {dims.required_accuracy}</Badge>
-              <Badge variant="muted">{dims.context_length} context</Badge>
-              {dims.reasoning_required && <Badge variant="muted">reasoning</Badge>}
-              {dims.coding_required && <Badge variant="muted">code</Badge>}
-            </div>
-          )}
-          <p className="mt-1.5 text-[10.5px] leading-relaxed text-foreground/50">{result.classification_rationale}</p>
-        </div>
-        <div className="bg-foreground/[0.04] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Routing</div>
-          <div className="mt-1.5 font-mono text-[11px] text-foreground/75">
-            {providerLabel(result.selected_provider)}:{result.selected_model}
-          </div>
-          <p className="mt-1.5 text-[10.5px] leading-relaxed text-foreground/50">{result.routing_reason}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Badge variant="muted">{titleCase(result.routing_mode)}</Badge>
-            {result.fallback_used && <Badge variant="warning">fallback used</Badge>}
-            {result.escalation_used && <Badge variant="warning">escalated</Badge>}
-          </div>
-        </div>
-        <div className="bg-foreground/[0.04] px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">Execution</div>
-          <dl className="mt-1.5 space-y-1 text-[10.5px]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-foreground/45">Final</dt>
-              <dd className="truncate font-mono text-foreground/65">{result.final_model}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-foreground/45">Latency</dt>
-              <dd className="font-mono text-foreground/65">{formatMs(result.latency_ms)}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-foreground/45">Tokens</dt>
-              <dd className="font-mono text-foreground/65">
-                {result.input_tokens ?? '—'} in · {result.output_tokens ?? '—'} out
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-foreground/45">Cost</dt>
-              <dd className="font-mono text-foreground/65">
-                {result.cost_usd !== null ? formatUsd(result.cost_usd) : '—'}
-                {result.estimated_cost_usd !== null && result.cost_usd !== null && (
-                  <span className="text-foreground/40"> (est {formatUsd(result.estimated_cost_usd)})</span>
-                )}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-foreground/45">Router</dt>
-              <dd className="font-mono text-foreground/65">
-                {result.routing_overhead_ms !== null ? `${result.routing_overhead_ms.toFixed(1)} ms` : '—'}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-foreground/45">Request</dt>
-              <dd className="truncate font-mono text-foreground/55">{result.request_id.slice(0, 8)}</dd>
-            </div>
-          </dl>
-          <p className="mt-2 text-[10px] leading-relaxed text-foreground/45">
-            Classifier {result.classifier_version} · temp {result.temperature} · top-p {result.top_p}
-          </p>
-        </div>
-      </div>
     </div>
   )
 }
@@ -662,8 +575,6 @@ export function PlaygroundPage() {
                       </div>
                     </div>
                   )}
-
-                  <RoutingTrace result={result} />
 
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-foreground/[0.06] bg-card px-3.5 py-2.5">
                     <div className="flex flex-wrap items-center gap-2 text-[10px] text-foreground/45">
