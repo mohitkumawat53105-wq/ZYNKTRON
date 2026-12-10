@@ -404,6 +404,13 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
     judge_scores = [r["judge_score"] for r in records if r["judge_score"] is not None]
     costs = [r["cost_usd"] for r in records if r["cost_usd"] is not None]
     successes = sum(1 for r in records if r["status"] == "success")
+    # A failed call has no token spend, so it is not "unpriced". Only a
+    # successful call that lacks tokens or a known price is unknown spend.
+    unpriced_successes = sum(
+        1
+        for r in records
+        if r["status"] == "success" and r["cost_usd"] is None
+    )
     fallbacks = sum(1 for r in records if r["fallback_used"])
     escalations = sum(1 for r in records if r["escalation_used"])
     classified = [r for r in records if r["category_detected"] is not None]
@@ -412,18 +419,26 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
     input_tokens_total = sum(r["input_tokens"] or 0 for r in records)
     output_tokens_total = sum(r["output_tokens"] or 0 for r in records)
 
-    # Sum only calls that have both token counts and a known price. Unpriced
-    # calls stay excluded rather than imputed; priced_calls/sample_count is
-    # reported alongside the total so the coverage is explicit.
+    # Sum only successful calls that have both token counts and a known price.
+    # Failed calls are known to cost nothing and are included at $0. A
+    # successful call missing tokens/price stays excluded rather than imputed;
+    # priced_calls/successful_calls is reported so partial coverage is explicit.
+    total_cost = (
+        round(sum(costs), 6)
+        if costs or unpriced_successes == 0
+        else None
+    )
     summary = {
         "strategy": strategy,
         "label": STRATEGY_LABELS[strategy],
         "sample_count": len(records),
+        "successful_calls": successes,
+        "failed_calls": len(records) - successes,
         "total_input_tokens": input_tokens_total,
         "total_output_tokens": output_tokens_total,
-        "total_cost_usd": round(sum(costs), 6) if costs else None,
+        "total_cost_usd": total_cost,
         "priced_calls": len(costs),
-        "unpriced_calls": len(records) - len(costs),
+        "unpriced_calls": unpriced_successes,
         "avg_latency_ms": round(mean(latencies), 2) if latencies else 0.0,
         "median_latency_ms": round(median(latencies), 2) if latencies else 0.0,
         "p95_latency_ms": round(_percentile(latencies, 0.95), 2) if latencies else 0.0,
@@ -440,7 +455,8 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
         "details": records,
     }
     print(
-        f"  cost={summary['total_cost_usd']} ({len(costs)}/{len(records)} priced) "
+        f"  cost={summary['total_cost_usd']} "
+        f"({len(costs)}/{successes} successful priced) "
         f"avg_lat={summary['avg_latency_ms']}ms "
         f"p95={summary['p95_latency_ms']}ms quality={summary['avg_quality_score']} "
         f"judge={summary['avg_judge_score']} acc={summary['classification_accuracy']} "
@@ -455,10 +471,27 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
 def build_report(summaries: list[dict], prompts: list[dict], args: argparse.Namespace) -> dict:
     strong_summary = next((s for s in summaries if s["strategy"] == "strong_only"), None)
     strong_cost = strong_summary["total_cost_usd"] if strong_summary else None
+    strong_success = strong_summary["success_rate_pct"] if strong_summary else None
 
     for summary in summaries:
         cost = summary["total_cost_usd"]
-        if cost is not None and strong_cost:
+        costs_complete = summary.get("unpriced_calls", 0) == 0
+        strong_complete = bool(
+            strong_summary and strong_summary.get("unpriced_calls", 0) == 0
+        )
+        # A cheaper run that fails calls is not a saving; require a comparable
+        # success rate (within 5 percentage points of strong_only).
+        success_comparable = bool(
+            strong_success is not None
+            and summary["success_rate_pct"] >= strong_success - 5.0
+        )
+        if (
+            costs_complete
+            and strong_complete
+            and success_comparable
+            and cost is not None
+            and strong_cost
+        ):
             summary["cost_reduction_pct_vs_strong"] = round(
                 100.0 * (strong_cost - cost) / strong_cost, 2
             )
@@ -494,8 +527,14 @@ def build_report(summaries: list[dict], prompts: list[dict], args: argparse.Name
         "routing strategies keep the API's bounded single-retry fallback.",
         f"Sample size: {len(prompts)} prompts from data/evaluation/dataset.json "
         "— rerun with --max-prompts 500+ for publication-grade intervals.",
-        "Total cost sums priced calls only; unpriced calls are excluded, never "
-        "imputed. Read priced_calls against sample_count before comparing spend.",
+        "Total cost sums priced successful calls plus $0 for failed calls "
+        "(no tokens, no charge). Successful calls without tokens or a known "
+        "price are excluded, never imputed — unpriced_calls counts them, and "
+        "cost_reduction_pct_vs_strong is withheld unless every strategy's "
+        "successful calls are priced.",
+        "Cost reduction is withheld when a strategy's success rate is more "
+        "than 5 percentage points below strong_only; a cheaper run that fails "
+        "calls is not a saving.",
         "The router's own inference runs locally (TF-IDF + logistic regression): "
         "$0 API cost, with measured per-request latency in "
         "router_overhead_avg_ms. It is NOT free in wall-clock time.",
@@ -528,6 +567,13 @@ def build_report(summaries: list[dict], prompts: list[dict], args: argparse.Name
             "seed": args.seed,
         },
         "judge": args.judge,
+        "run_config": {
+            "strategies": [s["strategy"] for s in summaries],
+            "workers": args.workers,
+            "max_tokens": args.max_tokens,
+            "seed": args.seed,
+            "judge": args.judge,
+        },
         "evaluation_spend_usd": (
             round(_JUDGE_STATE["cost_usd"], 6) if args.judge == "llm" else None
         ),

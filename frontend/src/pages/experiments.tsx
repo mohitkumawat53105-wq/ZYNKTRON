@@ -50,6 +50,8 @@ interface StrategySummary {
   strategy: string
   label: string
   sample_count: number
+  successful_calls: number
+  failed_calls: number
   total_input_tokens: number
   total_output_tokens: number
   total_cost_usd: number | null
@@ -592,7 +594,7 @@ export function ExperimentsPage() {
                                 {row.total_cost_usd !== null ? formatUsd(row.total_cost_usd) : '—'}
                                 {row.unpriced_calls > 0 && (
                                   <div className="mt-0.5 text-[9px] font-normal text-amber-300/60">
-                                    {row.priced_calls}/{row.sample_count} priced
+                                    {row.priced_calls}/{row.successful_calls} priced
                                   </div>
                                 )}
                               </td>

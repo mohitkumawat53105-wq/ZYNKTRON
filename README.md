@@ -311,13 +311,15 @@ The runner compares three configurations on the same benchmark prompt suite:
 4. **rule_based** — legacy keyword-rule routing (bounded fallback)
 5. **ml_router** — proposed system: multi-dimensional classification + 5-factor decision engine, capability gate, confidence escalation and quality-gate escalation (bounded fallback)
 
-*Metrics recorded per strategy:* sample count, success/fallback/escalation rates, mean & P95 latency, 1–5 answer quality (heuristic rubric, optional `--judge llm`), token totals, actual spend at published list prices, baseline spend (same tokens on the strongest target), savings, and the **router's own inference cost and latency** (local TF-IDF + LogReg: $0 API cost, measured wall-clock overhead per request).
+*Metrics recorded per strategy:* sample count, success/fallback/escalation rates, mean & P95 latency, 1–5 answer quality (heuristic rubric, optional `--judge llm`), token totals, actual spend at published list prices (failed calls cost $0), priced-call coverage, cost reduction versus strong-only, and the **router's own inference cost and latency** (local TF-IDF + LogReg: $0 API cost, measured wall-clock overhead per request).
 
 Reproduce:
 ```powershell
-.venv\Scripts\python scripts\benchmark_strategies.py --max-prompts 120 --workers 4 --max-tokens 512
+.venv\Scripts\python scripts\benchmark_strategies.py --max-prompts 120 --workers 2 --max-tokens 512
 # optional: --strategies strong_only,cheap_only  --judge llm  --seed 42
 ```
+
+Lower worker counts avoid cloud rate limits and local-VRAM contention. A cheaper strategy is not credited with savings when it fails calls: `cost_reduction_pct_vs_strong` is withheld if its success rate is more than 5 points below strong-only, or if any successful call lacks token/price data.
 
 Honesty notes carried in the report itself: quality averages cover successful answers only (read with success rate), classification accuracy ≠ routing effectiveness, pricing columns are vendor list prices with provenance (NVIDIA's hosted catalog bills free credits), and router overhead is $0 in API spend but **not** free in wall-clock time.
 
