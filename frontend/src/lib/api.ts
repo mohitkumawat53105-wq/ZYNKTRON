@@ -1,5 +1,5 @@
 /**
- * Typed client for the MavRoutiq FastAPI backend.
+ * Typed client for the ZYNKTRON FastAPI backend.
  *
  * Server-configured provider credentials (NVIDIA NIM, Ollama) live server-side
  * only and are never sent to the browser. A user may optionally enter their
@@ -329,7 +329,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     })
   } catch (error) {
     throw new ApiError(
-      `Cannot reach the MavRoutiq API at ${API_ORIGIN}. Is the backend running?`,
+      `Cannot reach the ZYNKTRON API at ${API_ORIGIN}. Is the backend running?`,
       0,
       error instanceof Error ? error.message : String(error),
     )

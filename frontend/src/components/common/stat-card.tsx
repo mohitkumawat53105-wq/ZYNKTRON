@@ -15,17 +15,17 @@ export function StatCard({ label, value, hint, icon: Icon, accent, className }: 
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-2xl border border-foreground/[0.08] bg-card p-4 shadow-card transition-shadow hover:shadow-float',
-        accent && 'border-brand/20 bg-brand-gradient-soft',
+        'group relative overflow-hidden rounded-xl border border-foreground/[0.08] bg-card p-4 transition-colors hover:border-foreground/[0.14]',
+        accent && 'border-brand/20 bg-brand/[0.025]',
         className,
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-foreground/50">{label}</span>
-        {Icon && <Icon className={cn('size-3.5 text-foreground/45', accent && 'text-brand/60')} />}
+        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-foreground/45">{label}</span>
+        {Icon && <Icon className={cn('size-3.5 text-foreground/35', accent && 'text-brand/60')} />}
       </div>
-      <div className="mt-3 text-[24px] font-medium leading-none tracking-[-0.03em] text-foreground">{value}</div>
-      {hint && <div className="mt-2 text-[11.5px] leading-relaxed text-foreground/50">{hint}</div>}
+      <div className="mt-3 font-display text-[27px] font-normal leading-none tracking-[-0.035em] text-foreground">{value}</div>
+      {hint && <div className="mt-2 text-[11px] leading-relaxed text-foreground/45">{hint}</div>}
     </div>
   )
 }

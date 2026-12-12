@@ -1,7 +1,7 @@
 <#
-MavRoutiq website launcher (Windows PowerShell).
+ZYNKTRON website launcher (Windows PowerShell).
 
-Starts everything needed to open MavRoutiq from any device:
+Starts everything needed to open ZYNKTRON from any device:
 
     powershell -ExecutionPolicy Bypass -File .\start-website.ps1
     .\start-website.ps1 -NoTunnel     # local + LAN only, no public URL
@@ -138,7 +138,7 @@ if (Get-PortListener 8000) {
     Write-Host "API already running (8000)." -ForegroundColor DarkGray
 } else {
     $python = if (Test-Path $VenvPy) { $VenvPy } else { 'python' }
-    Write-Host "Starting the MavRoutiq API on 0.0.0.0:8000..." -ForegroundColor Cyan
+    Write-Host "Starting the ZYNKTRON API on 0.0.0.0:8000..." -ForegroundColor Cyan
     Start-Process -FilePath $python -ArgumentList @('-m', 'uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', '8000') `
         -WorkingDirectory $Root -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $Logs 'api.log') `
@@ -210,7 +210,7 @@ if (-not $NoTunnel) {
 # --- 5. Summary --------------------------------------------------------
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
-Write-Host " MavRoutiq is up"
+Write-Host " ZYNKTRON is up"
 Write-Host "============================================================" -ForegroundColor Green
 $urls | ForEach-Object { Write-Host " $_" }
 if ($publicUrl) {

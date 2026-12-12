@@ -4,43 +4,29 @@ import { cn } from '@/lib/utils'
 
 export function LogoMark({ className }: { className?: string }) {
   const uid = useId().replace(/:/g, '')
-  const gradientId = `mav-mark-${uid}`
+  const clipId = `zyn-clip-${uid}`
 
   return (
     <svg
-      viewBox="0 0 40 40"
+      viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
-      className={cn('size-8', className)}
+      className={cn('size-8 text-brand', className)}
     >
       <defs>
-        <linearGradient
-          id={gradientId}
-          x1="5.5"
-          y1="34"
-          x2="35"
-          y2="6"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="#22D3EE" />
-          <stop offset="0.5" stopColor="#4F8DFF" />
-          <stop offset="1" stopColor="#8B5CF6" />
-        </linearGradient>
+        <clipPath id={clipId}>
+          <rect width="32" height="32" rx="8" />
+        </clipPath>
       </defs>
-      <path
-        d="M6.8 32.6V13.9c0-1.6 1.3-2.9 2.9-2.9h.5c.9 0 1.8.5 2.2 1.3l7.6 13 7.6-13c.4-.8 1.3-1.3 2.2-1.3h.5c1.6 0 2.9 1.3 2.9 2.9v18.7"
-        stroke={`url(#${gradientId})`}
-        strokeWidth="3.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M20 25.9v6.7"
-        stroke={`url(#${gradientId})`}
-        strokeWidth="3.1"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
+      <g clipPath={`url(#${clipId})`} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+        <path d="M4 7h3.6c2.5 0 4.2 1.3 5.6 3.4l2.2 3.2c1.3 1.9 2.9 2.4 4.7 2.4H28" />
+        <path d="M4 25h3.6c2.5 0 4.2-1.3 5.6-3.4l2.2-3.2c1.3-1.9 2.9-2.4 4.7-2.4H28" />
+        <path d="M4 16h9.5" opacity="0.45" />
+      </g>
+      <circle cx="4" cy="7" r="1.35" fill="currentColor" />
+      <circle cx="4" cy="16" r="1.35" fill="currentColor" opacity="0.45" />
+      <circle cx="4" cy="25" r="1.35" fill="currentColor" />
+      <circle cx="28" cy="16" r="1.8" fill="currentColor" />
     </svg>
   )
 }
@@ -48,15 +34,14 @@ export function LogoMark({ className }: { className?: string }) {
 export function Brand({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
     <span className={cn('flex items-center gap-2.5', className)}>
-      <LogoMark className="drop-shadow-[0_0_12px_rgba(79,141,255,0.45)]" />
+      <LogoMark />
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="font-display text-[17px] font-semibold leading-none tracking-[-0.025em]">
-            <span className="text-foreground">Mav</span>
-            <span className="brand-gradient-text">RoutiQ</span>
+          <span className="font-display text-[15px] font-semibold leading-none tracking-[0.16em] text-foreground">
+            ZYNKTRON
           </span>
-          <span className="mt-1.5 text-[7.5px] font-medium uppercase tracking-[0.26em] text-foreground/40">
-            Intelligent LLM Routing
+          <span className="mt-1.5 font-mono text-[7px] font-medium uppercase tracking-[0.24em] text-foreground/40">
+            Routing control plane
           </span>
         </span>
       )}

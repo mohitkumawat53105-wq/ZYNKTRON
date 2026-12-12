@@ -232,7 +232,7 @@ export function AnalyticsPage() {
                         <span className="size-1.5 rounded-full bg-red-400" /> failure
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="size-1.5 rounded-full bg-[#8B5CF6]" /> latency
+                        <span className="size-1.5 rounded-full bg-[#A3B18A]" /> latency
                       </span>
                     </div>
                   </CardHeader>
@@ -265,14 +265,14 @@ export function AnalyticsPage() {
                                 }
                               />
                             }
-                            cursor={{ fill: 'rgba(148,163,184,0.06)' }}
+                            cursor={{ fill: 'rgba(160,163,145,0.06)' }}
                           />
                           <Bar
                             yAxisId="left"
                             dataKey="success"
                             name="Success"
                             stackId="requests"
-                            fill="#22D3EE"
+                            fill="#D6F35C"
                             fillOpacity={0.8}
                             radius={[0, 0, 0, 0]}
                             maxBarSize={26}
@@ -282,7 +282,7 @@ export function AnalyticsPage() {
                             dataKey="failure"
                             name="Failure"
                             stackId="requests"
-                            fill="#FB7185"
+                            fill="#E0715A"
                             fillOpacity={0.75}
                             radius={[3, 3, 0, 0]}
                             maxBarSize={26}
@@ -292,7 +292,7 @@ export function AnalyticsPage() {
                             type="monotone"
                             dataKey="latency"
                             name="Avg latency"
-                            stroke="#8B5CF6"
+                            stroke="#A3B18A"
                             strokeWidth={1.5}
                             dot={false}
                             connectNulls

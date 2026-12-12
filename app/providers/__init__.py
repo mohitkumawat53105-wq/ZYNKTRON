@@ -1,7 +1,7 @@
 """
 Providers package — provider factory and registry.
 
-MavRoutiq supports two provider contracts:
+ZYNKTRON supports two provider contracts:
   - ollama: local inference over the Ollama HTTP API
   - openai: any OpenAI-compatible /chat/completions endpoint (NVIDIA NIM,
     OpenAI, OpenRouter, Groq, Together, vLLM, LM Studio, ...)

@@ -1,4 +1,4 @@
-# MavRoutiq locked environment (full `pip freeze`, Python 3.14, Windows).
+# ZYNKTRON locked environment (full `pip freeze`, Python 3.14, Windows).
 # Generated from the environment that passes the full test suite
 # (pytest backend + vitest frontend).
 # Docker installs from this file so image builds are reproducible.

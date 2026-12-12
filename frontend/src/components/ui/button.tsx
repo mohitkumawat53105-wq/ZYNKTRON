@@ -5,25 +5,25 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-[13px] font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         default:
-          'border border-foreground/10 bg-card text-foreground shadow-[0_2px_10px_rgba(0,0,0,0.35)] hover:border-foreground/20 hover:bg-secondary active:scale-[0.98]',
+          'border border-foreground/10 bg-secondary text-foreground hover:border-foreground/20 hover:bg-accent active:scale-[0.99]',
         accent:
-          'bg-brand-gradient font-semibold text-[#06121B] shadow-[0_14px_34px_-14px_rgba(34,211,238,0.55)] hover:brightness-110 active:scale-[0.98]',
+          'bg-brand font-semibold text-[#111506] hover:bg-brand/90 active:scale-[0.99]',
         outline:
-          'border border-foreground/10 bg-transparent text-foreground/80 hover:border-foreground/25 hover:bg-white/[0.05] hover:text-foreground active:scale-[0.98]',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-accent active:scale-[0.98]',
-        ghost: 'text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground',
-        destructive: 'bg-red-400/15 text-red-300 hover:bg-red-400/25',
-        link: 'rounded-md text-foreground/70 underline-offset-4 hover:text-foreground hover:underline',
+          'border border-foreground/10 bg-transparent text-foreground/80 hover:border-foreground/20 hover:bg-foreground/[0.05] hover:text-foreground active:scale-[0.99]',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-accent active:scale-[0.99]',
+        ghost: 'text-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground',
+        destructive: 'bg-red-400/12 text-red-300 hover:bg-red-400/20',
+        link: 'rounded-md text-foreground/65 underline-offset-4 hover:text-foreground hover:underline',
       },
       size: {
-        default: 'h-9 px-4',
-        sm: 'h-8 px-3 text-[12px]',
-        lg: 'h-11 px-6 text-[13.5px]',
+        default: 'h-9 px-3.5',
+        sm: 'h-8 px-3 text-[11.5px]',
+        lg: 'h-11 px-5 text-[13px]',
         icon: 'h-9 w-9 p-0',
         'icon-sm': 'h-7 w-7 p-0',
       },

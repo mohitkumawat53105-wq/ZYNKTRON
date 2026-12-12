@@ -1,5 +1,5 @@
 """
-MavRoutiq — Centralized configuration.
+ZYNKTRON — Centralized configuration.
 
 All settings are loaded from environment variables (via .env file).
 No secrets are hardcoded. Every setting has a sensible default so the
@@ -61,7 +61,7 @@ class Settings:
     OLLAMA_KEEP_ALIVE: str = os.getenv("OLLAMA_KEEP_ALIVE", "10m")
 
     # ── NVIDIA NIM / OpenAI-compatible API (cloud LLM) ──────
-    # MavRoutiq speaks the OpenAI /chat/completions protocol, so the same
+    # ZYNKTRON speaks the OpenAI /chat/completions protocol, so the same
     # adapter also works with OpenRouter, Groq, DeepSeek, Together, or a
     # local vLLM/LM Studio server. The shipped defaults target NVIDIA NIM.
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
@@ -80,7 +80,7 @@ class Settings:
     API_PORT: int = _env_int("API_PORT", 8000)
     REQUEST_TIMEOUT_SECONDS: int = _env_int("REQUEST_TIMEOUT_SECONDS", 120)
     MAX_PROMPT_LENGTH: int = _env_int("MAX_PROMPT_LENGTH", 4000)
-    DATABASE_PATH: str = os.getenv("DATABASE_PATH", str(_PROJECT_ROOT / "data" / "mavroutiq.db"))
+    DATABASE_PATH: str = os.getenv("DATABASE_PATH", str(_PROJECT_ROOT / "data" / "zynktron.db"))
 
     # ── Generation defaults ─────────────────────────────────
     DEFAULT_TEMPERATURE: float = _env_float("DEFAULT_TEMPERATURE", 0.2)
@@ -150,7 +150,7 @@ class Settings:
     def cloud_provider(self) -> str | None:
         """Provider name automatic routing uses for cloud targets, or None.
 
-        MavRoutiq ships one cloud contract (OpenAI-compatible), so the id is
+        ZYNKTRON ships one cloud contract (OpenAI-compatible), so the id is
         stable even when the endpoint is NVIDIA NIM, OpenRouter, or vLLM.
         """
         return "openai" if self.openai_active else None

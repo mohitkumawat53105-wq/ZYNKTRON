@@ -13,12 +13,14 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, eyebrow, actions, className }: PageHeaderProps) {
   return (
     <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)}>
-      <div className="space-y-1.5">
+      <div className="max-w-3xl space-y-2">
         {eyebrow && (
-          <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-brand/80">{eyebrow}</div>
+          <div className="font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-brand/70">{eyebrow}</div>
         )}
-        <h1 className="text-[26px] font-medium tracking-[-0.03em] text-foreground sm:text-[30px]">{title}</h1>
-        {description && <p className="max-w-2xl text-[13px] leading-relaxed text-foreground/55">{description}</p>}
+        <h1 className="font-display text-[30px] font-normal leading-[1.05] tracking-[-0.035em] text-foreground sm:text-[34px]">
+          {title}
+        </h1>
+        {description && <p className="max-w-2xl text-[12.5px] leading-relaxed text-foreground/50">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>

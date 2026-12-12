@@ -16,7 +16,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-50 bg-black/45 backdrop-blur-sm data-[state=open]:animate-fade-in',
+      'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-fade-in',
       className,
     )}
     {...props}
@@ -34,14 +34,14 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         'fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
-        'max-h-[85vh] overflow-y-auto rounded-[24px] border border-foreground/[0.08] bg-card p-6 shadow-float',
+        'max-h-[85vh] overflow-y-auto rounded-xl border border-foreground/[0.08] bg-card p-6 shadow-float',
         'data-[state=open]:animate-fade-in',
         className,
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-1.5 text-foreground/55 transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus:outline-none">
+      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1.5 text-foreground/45 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
         <X className="size-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -66,7 +66,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-[15px] font-medium tracking-tight text-foreground', className)}
+    className={cn('font-display text-[16px] font-medium tracking-tight text-foreground', className)}
     {...props}
   />
 ))
@@ -76,7 +76,7 @@ const DialogDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn('text-[12px] text-foreground/55', className)} {...props} />
+  <DialogPrimitive.Description ref={ref} className={cn('text-[12px] leading-relaxed text-foreground/55', className)} {...props} />
 ))
 DialogDescription.displayName = DialogPrimitive.Description.displayName
 

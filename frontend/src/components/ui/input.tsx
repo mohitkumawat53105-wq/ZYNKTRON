@@ -7,8 +7,8 @@ const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLI
     <input
       type={type}
       className={cn(
-        'flex h-9 w-full rounded-xl border border-foreground/10 bg-[#0A101A] px-3 py-1 text-[13px] text-foreground shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] transition-all',
-        'placeholder:text-foreground/40 focus:border-primary/60 focus:shadow-[0_0_0_3px_rgba(34,211,238,0.12)] focus:outline-none',
+        'flex h-9 w-full rounded-lg border border-foreground/10 bg-background/60 px-3 py-1 text-[13px] text-foreground transition-colors',
+        'placeholder:text-foreground/35 focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/10',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
@@ -23,8 +23,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttribu
   ({ className, ...props }, ref) => (
     <textarea
       className={cn(
-        'flex min-h-[80px] w-full resize-none rounded-xl border border-foreground/10 bg-[#0A101A] px-3.5 py-3 text-[13px] leading-relaxed text-foreground shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)] transition-all',
-        'placeholder:text-foreground/40 focus:border-primary/60 focus:shadow-[0_0_0_3px_rgba(34,211,238,0.12)] focus:outline-none',
+        'flex min-h-[80px] w-full resize-none rounded-lg border border-foreground/10 bg-background/60 px-3.5 py-3 text-[13px] leading-relaxed text-foreground transition-colors',
+        'placeholder:text-foreground/35 focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/10',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}

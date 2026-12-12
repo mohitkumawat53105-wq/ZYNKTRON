@@ -1,5 +1,5 @@
 """
-MavRoutiq — Shared Pydantic schemas.
+ZYNKTRON — Shared Pydantic schemas.
 
 These are the contracts that every component codes against.
 API request/response models, internal data classes, and

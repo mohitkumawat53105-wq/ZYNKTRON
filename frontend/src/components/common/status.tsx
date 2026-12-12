@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils'
 export function StatusDot({ ok, className }: { ok: boolean; className?: string }) {
   return (
     <span className={cn('relative flex size-2', className)}>
-      {ok && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/45" />}
       <span className={cn('relative inline-flex size-2 rounded-full', ok ? 'bg-emerald-400' : 'bg-foreground/25')} />
     </span>
   )
@@ -36,18 +35,18 @@ export function StatusBadge({ status }: { status: string }) {
 
 const CATEGORY_STYLES: Record<string, string> = {
   coding: 'border-brand/25 bg-brand/10 text-brand',
-  math: 'border-violet-400/20 bg-violet-400/[0.08] text-violet-300',
-  reasoning: 'border-amber-400/20 bg-amber-400/[0.08] text-amber-300',
-  summarization: 'border-teal-400/20 bg-teal-300/[0.08] text-teal-300',
+  math: 'border-sand/25 bg-sand/10 text-sand',
+  reasoning: 'border-clay/25 bg-clay/10 text-clay',
+  summarization: 'border-sage/25 bg-sage/10 text-sage',
   general: 'border-foreground/10 bg-foreground/[0.05] text-foreground/65',
-  unknown: 'border-foreground/[0.08] bg-white/[0.03] text-foreground/50',
+  unknown: 'border-foreground/[0.08] bg-foreground/[0.03] text-foreground/45',
 }
 
 export function CategoryBadge({ category }: { category: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-medium tracking-wide',
+        'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium',
         CATEGORY_STYLES[category] ?? CATEGORY_STYLES.unknown,
       )}
     >
@@ -58,11 +57,11 @@ export function CategoryBadge({ category }: { category: string }) {
 
 export function ProviderBadge({ provider, model }: { provider: string; model?: string }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-foreground/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10.5px] text-foreground/60">
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-foreground/[0.08] bg-foreground/[0.03] px-2 py-0.5 text-[10px] text-foreground/60">
       <span
         className={cn(
           'size-1.5 shrink-0 rounded-full',
-          provider === 'ollama' ? 'bg-brand' : provider === 'openai' ? 'bg-brand-blue' : 'bg-foreground/40',
+          provider === 'ollama' ? 'bg-sage' : provider === 'openai' ? 'bg-brand' : 'bg-foreground/40',
         )}
       />
       <span className="truncate">{model || provider}</span>

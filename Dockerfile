@@ -1,4 +1,4 @@
-# MavRoutiq image — API plus the built React dashboard, one container.
+# ZYNKTRON image — API plus the built React dashboard, one container.
 # Reproducible: the API stage installs the exact environment validated by
 # the test suite (requirements.lock.txt). Build context is the repository root.
 #
@@ -29,7 +29,7 @@ RUN npm run build
 # ── Stage 2: API runtime ────────────────────────────────────────────
 FROM python:3.14-slim
 
-WORKDIR /srv/mavroutiq
+WORKDIR /srv/zynktron
 
 # Dependencies first for layer caching. The lock file is a full pip freeze,
 # so the image matches the development environment byte-for-byte.
@@ -39,29 +39,29 @@ RUN pip install --no-cache-dir -r requirements.lock.txt
 # Non-root runtime. The account must exist before COPY --chown can resolve
 # it by name. data/ must stay writable (SQLite creates the database, WAL and
 # shm files next to the baked-in evaluation reports).
-RUN useradd --create-home --uid 10001 mavroutiq \
-    && mkdir -p /srv/mavroutiq/data
+RUN useradd --create-home --uid 10001 zynktron \
+    && mkdir -p /srv/zynktron/data
 
 # Application code plus the read-only assets the API serves:
 #   data/evaluation/  -> Experiments page (real benchmark reports)
 #   models/           -> trained classifier (falls back to rules if absent)
-COPY --chown=mavroutiq:mavroutiq app/ ./app/
-COPY --chown=mavroutiq:mavroutiq data/evaluation/ ./data/evaluation/
-COPY --chown=mavroutiq:mavroutiq models/ ./models/
+COPY --chown=zynktron:zynktron app/ ./app/
+COPY --chown=zynktron:zynktron data/evaluation/ ./data/evaluation/
+COPY --chown=zynktron:zynktron models/ ./models/
 
 # The built dashboard. app/main.py serves frontend/dist when present, with an
 # index.html fallback (and an Accept-based shell middleware) so browser refresh
 # works on deep links such as /playground or /history.
-COPY --from=frontend --chown=mavroutiq:mavroutiq /build/frontend/dist ./frontend/dist
+COPY --from=frontend --chown=zynktron:zynktron /build/frontend/dist ./frontend/dist
 
-RUN chmod 777 /srv/mavroutiq/data
+RUN chmod 777 /srv/zynktron/data
 
 ENV API_HOST=0.0.0.0 \
     API_PORT=8000 \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-USER mavroutiq
+USER zynktron
 EXPOSE 8000
 
 # /health is always unauthenticated, so probes work with auth enabled too.

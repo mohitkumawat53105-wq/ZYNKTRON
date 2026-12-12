@@ -10,6 +10,7 @@ import './index.css'
 
 import App from './App.tsx'
 import { TooltipProvider } from './components/ui/tooltip'
+import { ChatProvider } from './lib/chat'
 import { ByokProvider } from './lib/byok'
 
 const queryClient = new QueryClient({
@@ -31,7 +32,9 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <TooltipProvider delayDuration={200}>
           <ByokProvider>
-            <App />
+            <ChatProvider>
+              <App />
+            </ChatProvider>
           </ByokProvider>
         </TooltipProvider>
       </BrowserRouter>

@@ -1,6 +1,6 @@
-# MavRoutiq frontend
+# ZYNKTRON frontend
 
-React + TypeScript + Vite dashboard for MavRoutiq. In production FastAPI serves
+React + TypeScript + Vite dashboard for ZYNKTRON. In production FastAPI serves
 `frontend/dist` from the same origin as the API, so a single process serves the
 whole site (see the root `Dockerfile` and `app/main.py`).
 

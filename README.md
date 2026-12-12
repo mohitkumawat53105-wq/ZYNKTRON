@@ -1,8 +1,8 @@
-# MavRoutiq — Intelligent LLM Routing
+# ZYNKTRON — Intelligent LLM Routing
 
-MavRoutiq is an intelligent LLM request router that automatically analyzes incoming user prompts, determines their task category, selects the most suitable available LLM (local or cloud), generates responses with bounded fallback, and tracks latency, success rates, and performance analytics.
+ZYNKTRON is an intelligent LLM request router that automatically analyzes incoming user prompts, determines their task category, selects the most suitable available LLM (local or cloud), generates responses with bounded fallback, and tracks latency, success rates, and performance analytics.
 
-Instead of requiring users to guess and manually select an AI model for every request, MavRoutiq makes this decision automatically while still providing manual override and complete decision transparency.
+Instead of requiring users to guess and manually select an AI model for every request, ZYNKTRON makes this decision automatically while still providing manual override and complete decision transparency.
 
 ---
 
@@ -65,7 +65,7 @@ User Prompt (React Dashboard / REST API)
 ## 3. Repository Structure
 
 ```text
-MavRoutiq/
+ZYNKTRON/
 ├── app/
 │   ├── __init__.py
 │   ├── config.py                # Environment & settings loader
@@ -152,7 +152,7 @@ MavRoutiq/
 
 ### Step 1: Navigate to the project
 ```powershell
-cd path\to\MavRoutiq
+cd path\to\ZYNKTRON
 ```
 
 ### Step 2: Virtual Environment & Dependencies
@@ -167,9 +167,11 @@ Copy `.env.example` to `.env`:
 ```powershell
 Copy-Item .env.example .env
 ```
-*(Optional: add `OPENAI_API_KEY` for NVIDIA NIM, or point `OPENAI_BASE_URL` + `OPENAI_MODEL` at any OpenAI-compatible provider (OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). MavRoutiq works 100% offline with Ollama if the cloud key is left blank. Keep `OPENAI_ENABLED=false` unless cloud credit is confirmed.)*
+*(Optional: add `OPENAI_API_KEY` for NVIDIA NIM, or point `OPENAI_BASE_URL` + `OPENAI_MODEL` at any OpenAI-compatible provider (OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). ZYNKTRON works 100% offline with Ollama if the cloud key is left blank. Keep `OPENAI_ENABLED=false` unless cloud credit is confirmed.)*
 
-**Bring your own key (BYOK).** You can also leave the server key blank and paste a key into **Models → Use your own NVIDIA NIM API key**. MavRoutiq reads that key's provider model catalog, confirms the key with a one-token test request (some providers expose their catalog anonymously, so a listing alone is not proof), and adds the discovered models to the Playground picker for the browser tab. The key is held only in React memory: it is never written to `localStorage`, the database, request history, or logs, and is sent to the API only for model discovery/verification and that tab's cloud requests. Server-configured keys remain separate and are never sent to the browser.
+**Bring your own key (BYOK).** You can also leave the server key blank and paste a key into **Models → Use your own NVIDIA NIM API key**. ZYNKTRON reads that key's provider model catalog, confirms the key with a one-token test request (some providers expose their catalog anonymously, so a listing alone is not proof), and adds the discovered models to the Playground picker for the browser tab. The key is held only in React memory: it is never written to `localStorage`, the database, request history, or logs, and is sent to the API only for model discovery/verification and that tab's cloud requests. Server-configured keys remain separate and are never sent to the browser.
+
+**Playground chats are tab-scoped.** Threads, the composer draft, and run parameters are kept in `sessionStorage` so switching between pages never loses a conversation; they disappear when the tab closes. Every message is still routed independently: earlier turns are displayed for context but are not sent to the model, because `POST /route` accepts one prompt per call. API keys are never part of that stored chat state.
 
 Relevant runtime flags:
 
@@ -256,25 +258,25 @@ Two links, two behaviors — same app:
 
 **8A — Permanent public URL on your PC (free, 2 min):**
 1. Sign up at <https://dashboard.ngrok.com> (free plan: one static dev domain + monthly traffic caps).
-2. Copy **Your Authtoken**, and under **Domains → New +** claim your free dev domain (e.g. `my-mavroutiq.ngrok-free.app`).
+2. Copy **Your Authtoken**, and under **Domains → New +** claim your free dev domain (e.g. `my-zynktron.ngrok-free.app`).
 3. Put both in your git-ignored `.env`:
    ```powershell
    NGROK_AUTHTOKEN=2abc...      # Your Authtoken
-   NGROK_DOMAIN=my-mavroutiq.ngrok-free.app
+   NGROK_DOMAIN=my-zynktron.ngrok-free.app
    ```
 4. Run `.\start-website.ps1` — it prints the **same URL every time**. (Delete the two lines to fall back to the rotating quick tunnel.)
 
 **8B — Always-on cloud instance (free, works when your PC is off):**
-1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/MavRoutiq.git && git push -u origin main` (auth via `gh auth login` or a PAT).
+1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/ZYNKTRON.git && git push -u origin main` (auth via `gh auth login` or a PAT).
 2. Render dashboard → **New → Blueprint** → select the repo. Render reads `render.yaml`.
 3. When prompted, paste `OPENAI_API_KEY` (your `nvapi-…` NIM key). Deploy (~5 min: builds the Docker image, including the UI).
-4. You get a permanent `https://mavroutiq-*.onrender.com` URL. `OPENAI_ENABLED=true` and the NVIDIA NIM endpoint come from the blueprint — nothing else to configure.
+4. You get a permanent `https://zynktron-*.onrender.com` URL. `OPENAI_ENABLED=true` and the NVIDIA NIM endpoint come from the blueprint — nothing else to configure.
 
 Notes for 8B:
 - The cloud instance has no Ollama, so the Models page honestly shows the local target as unavailable; general/summarization prompts whose primary target is local **automatically retry on NIM** (bounded fallback, `app/router/fallback.py`).
 - Free Render sleeps after 15 min without traffic (cold wake ≈ 1 min). Keep it warm with a free ping every 10 minutes (e.g. <https://cron-job.org>) hitting `/health`.
 - The URL is public: anyone who has it can spend your NIM quota (keys stay server-side either way). Keep the link unlisted and set a spend limit on the NIM key.
-- The Docker image is self-contained (`docker build -t mavroutiq . && docker run -p 8000:8000 mavroutiq` works anywhere: LAN box, VPS, Oracle always-free VM).
+- The Docker image is self-contained (`docker build -t zynktron . && docker run -p 8000:8000 zynktron` works anywhere: LAN box, VPS, Oracle always-free VM).
 
 ---
 
@@ -385,7 +387,7 @@ How the pieces fit together:
 - **Same-origin API.** The frontend is built with `VITE_API_BASE_URL=/api`;
   nginx strips the prefix and proxies to the API. `UVICORN_ROOT_PATH=/api`
   keeps the Swagger UI (`/api/docs`) and OpenAPI `servers` entry correct.
-- **Persistence.** The `mavroutiq-data` volume holds the SQLite history and is
+- **Persistence.** The `zynktron-data` volume holds the SQLite history and is
   seeded with `data/evaluation/` (Experiments page) on first start. `docker
   compose down -v` resets it.
 - **Pinned dependencies.** `requirements.txt` pins direct dependencies;
@@ -400,7 +402,7 @@ before — authentication is opt-in via `API_AUTH_TOKEN` and disabled when unset
 ## 9. Limitations & Honest Engineering Notes
 - Local inference latency depends directly on GPU VRAM availability and hardware offload. Warm runs still take several seconds.
 - Rule-based classification can be sensitive to rare phrasing, while small-sample ML models require careful probability calibration.
-- MavRoutiq logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
+- ZYNKTRON logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
 - NVIDIA NIM may reject generation with HTTP 403/402 even when the key and model metadata are valid. `OPENAI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. Set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (the shipped defaults target `https://integrate.api.nvidia.com/v1` with `nvidia/nemotron-3-ultra-550b-a55b`), then enable cloud routing only after confirming credit.
 - A provider failure is returned as HTTP 200 with `status: "failure"` and an error type. The React UI treats that as a failure; it never masks provider errors as success.
 - Fallback is capped at one attempt and requires a genuinely distinct configured target. With only one usable local target, a local outage cannot be rescued.

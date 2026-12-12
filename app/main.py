@@ -28,13 +28,13 @@ async def lifespan(application: FastAPI):
     Application lifespan — runs on startup and shutdown.
     """
     # ASCII-only logs avoid Windows cp1252 UnicodeEncodeError crashes.
-    print(f"[MavRoutiq] v{__version__} starting up...")
+    print(f"[ZYNKTRON] v{__version__} starting up...")
     yield
-    print("[MavRoutiq] shutting down...")
+    print("[ZYNKTRON] shutting down...")
 
 
 app = FastAPI(
-    title="MavRoutiq",
+    title="ZYNKTRON",
     description="Intelligent Multi-Model Routing and Optimization System",
     version=__version__,
     lifespan=lifespan,

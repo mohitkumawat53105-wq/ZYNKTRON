@@ -32,6 +32,7 @@ import {
   titleCase,
   truncate,
 } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 const AXIS_TICK = CHART_AXIS_TICK
 
@@ -69,28 +70,20 @@ export function OverviewPage() {
   return (
     <div className="space-y-8">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[28px] border border-foreground/[0.06] bg-gradient-to-b from-brand/[0.06] via-brand/[0.015] to-transparent px-6 py-12 text-center shadow-card sm:py-16">
-        <div className="dot-grid dot-grid-mask pointer-events-none absolute inset-0 opacity-40" />
-        <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-[560px] -translate-x-1/2 rounded-full bg-brand/[0.07] blur-[90px]" />
-
-        <div className="relative">
-          <span className="inline-flex items-center gap-2 rounded-full border border-foreground/[0.08] bg-card px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-foreground/60 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <span className="size-1.5 animate-pulse-soft rounded-full bg-brand" />
-            Local-first model routing
-          </span>
-
-          <h1 className="mx-auto mt-6 max-w-3xl text-balance text-[34px] font-medium leading-[1.04] tracking-[-0.05em] text-foreground sm:text-[44px] lg:text-[54px]">
-            One endpoint.
+      <section className="grid gap-8 border-b border-foreground/[0.07] pb-9 lg:grid-cols-[1.35fr_1fr] lg:items-end">
+        <div>
+          <div className="label-mono text-brand/70">Routing control plane</div>
+          <h1 className="mt-3 max-w-2xl font-display text-[38px] font-normal leading-[1.02] tracking-[-0.045em] text-foreground sm:text-[48px] lg:text-[56px]">
+            Every prompt,
             <br />
-            <span className="text-foreground/50">The right model for every prompt.</span>
+            <span className="text-foreground/40">on the right model.</span>
           </h1>
-
-          <p className="mx-auto mt-5 max-w-xl text-[13px] leading-relaxed text-foreground/55 sm:text-[13.5px]">
-            MavRoutiq classifies each request, routes it to a local or cloud model, retries failures
+          <p className="mt-4 max-w-xl text-[12.5px] leading-relaxed text-foreground/50">
+            ZYNKTRON classifies each request, routes it to a local or cloud target, retries failures
             within a bounded fallback policy, and records honest telemetry for every call.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <Button asChild variant="accent" size="lg">
               <Link to="/playground">
                 <Sparkles className="size-4" />
@@ -103,16 +96,39 @@ export function OverviewPage() {
               </Link>
             </Button>
           </div>
+        </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-            {modelsQuery.isLoading && <span className="text-[11px] text-foreground/45">Checking providers…</span>}
+        <div className="rounded-xl border border-foreground/[0.08] bg-card">
+          <div className="flex items-center justify-between border-b border-foreground/[0.07] px-4 py-3">
+            <span className="label-mono">Live targets</span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-foreground/40">
+              <StatusDot ok={isConnected} />
+              {isConnected ? 'connected' : 'checking'}
+            </span>
+          </div>
+          <div className="divide-y divide-foreground/[0.06]">
             {models.map((model) => (
-              <span key={`${model.provider}-${model.model}`} className="inline-flex items-center gap-2 text-[11px] text-foreground/55">
-                <StatusDot ok={model.available} />
-                <span className="font-mono text-foreground/60">{model.model}</span>
-                <span className="text-foreground/45">{model.available ? 'ready' : model.enabled ? 'unavailable' : 'disabled'}</span>
-              </span>
+              <div key={`${model.provider}-${model.model}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <span className="flex min-w-0 items-center gap-2">
+                  <StatusDot ok={model.available} />
+                  <span className="truncate font-mono text-[10.5px] text-foreground/65">{model.model}</span>
+                </span>
+                <span
+                  className={cn(
+                    'shrink-0 font-mono text-[9px] uppercase tracking-[0.08em]',
+                    model.available ? 'text-emerald-400/70' : model.enabled ? 'text-sand/70' : 'text-foreground/30',
+                  )}
+                >
+                  {model.available ? 'ready' : model.enabled ? 'unavailable' : 'disabled'}
+                </span>
+              </div>
             ))}
+            {!models.length && (
+              <div className="px-4 py-6 text-[11px] text-foreground/40">No targets configured yet.</div>
+            )}
+          </div>
+          <div className="border-t border-foreground/[0.07] px-4 py-3 text-[10px] text-foreground/35">
+            {analytics ? `${formatNumber(analytics.total_requests)} requests recorded` : 'Reading request log…'}
           </div>
         </div>
       </section>
@@ -192,12 +208,12 @@ export function OverviewPage() {
                         <AreaChart data={chartData} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
                           <defs>
                             <linearGradient id="successFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#22D3EE" stopOpacity={0.28} />
-                              <stop offset="100%" stopColor="#22D3EE" stopOpacity={0} />
+                              <stop offset="0%" stopColor="#D6F35C" stopOpacity={0.20} />
+                              <stop offset="100%" stopColor="#D6F35C" stopOpacity={0} />
                             </linearGradient>
                             <linearGradient id="failureFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#FB7185" stopOpacity={0.22} />
-                              <stop offset="100%" stopColor="#FB7185" stopOpacity={0} />
+                              <stop offset="0%" stopColor="#E0715A" stopOpacity={0.18} />
+                              <stop offset="100%" stopColor="#E0715A" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
@@ -214,7 +230,7 @@ export function OverviewPage() {
                             type="monotone"
                             dataKey="success"
                             name="Success"
-                            stroke="#22D3EE"
+                            stroke="#D6F35C"
                             strokeWidth={1.6}
                             fill="url(#successFill)"
                           />
@@ -222,7 +238,7 @@ export function OverviewPage() {
                             type="monotone"
                             dataKey="failure"
                             name="Failure"
-                            stroke="#FB7185"
+                            stroke="#E0715A"
                             strokeWidth={1.4}
                             fill="url(#failureFill)"
                           />
@@ -260,10 +276,10 @@ export function OverviewPage() {
                             </PieChart>
                           </ResponsiveContainer>
                           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-[20px] font-medium tracking-tight text-foreground">
+                            <span className="font-display text-[22px] font-normal tracking-[-0.03em] text-foreground">
                               {formatNumber(analytics.total_requests)}
                             </span>
-                            <span className="text-[9.5px] uppercase tracking-[0.16em] text-foreground/45">requests</span>
+                            <span className="mt-0.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-foreground/40">requests</span>
                           </div>
                         </div>
                         <div className="mt-2 space-y-2">
@@ -313,7 +329,7 @@ export function OverviewPage() {
                   </CardHeader>
                   <CardContent className="px-0 pb-2 pt-3">
                     {recent.length ? (
-                      <div className="divide-y divide-white/[0.05]">
+                      <div className="divide-y divide-foreground/[0.06]">
                         {recent.map((record) => (
                           <div
                             key={record.id}
@@ -369,7 +385,7 @@ export function OverviewPage() {
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-card p-4">
-            <Layers className="mt-0.5 size-4 shrink-0 text-sky-400/60" />
+            <Layers className="mt-0.5 size-4 shrink-0 text-sage/60" />
             <div>
               <div className="text-[11.5px] font-medium text-foreground/70">Cloud routing</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
@@ -385,7 +401,7 @@ export function OverviewPage() {
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-card p-4">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-400/60" />
+            <Sparkles className="mt-0.5 size-4 shrink-0 text-brand/60" />
             <div>
               <div className="text-[11.5px] font-medium text-foreground/70">Classifier</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">

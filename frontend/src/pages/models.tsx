@@ -39,9 +39,6 @@ function ModelCard({ model }: { model: ModelInfo }) {
         available ? 'border-foreground/[0.09]' : 'border-foreground/[0.055]',
       )}
     >
-      {available && (
-        <div className="pointer-events-none absolute -right-16 -top-16 size-40 rounded-full bg-brand/[0.05] blur-2xl" />
-      )}
       <CardHeader className="flex-row items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div
@@ -274,7 +271,7 @@ function ApiKeyCard() {
               </p>
             )}
 
-            <div className="max-h-80 overflow-y-auto rounded-xl border border-foreground/[0.07] bg-[#0A101A]">
+            <div className="max-h-80 overflow-y-auto rounded-xl border border-foreground/[0.07] bg-background/50">
               {filteredModels.length === 0 ? (
                 <p className="px-3 py-6 text-center text-[11px] text-foreground/45">
                   No models match “{search}”.
@@ -466,7 +463,7 @@ export function ModelsPage() {
             </p>
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/15 bg-amber-400/[0.035] px-3 py-2 text-[10.5px] text-amber-200/60">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-              A configured key can still be rejected by the provider (403, no credit, wrong model tag). MavRoutiq keeps
+              A configured key can still be rejected by the provider (403, no credit, wrong model tag). ZYNKTRON keeps
               such a target disabled instead of routing traffic into a guaranteed failure.
             </div>
           </CardContent>

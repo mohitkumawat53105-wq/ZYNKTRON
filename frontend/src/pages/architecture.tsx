@@ -76,7 +76,7 @@ export function ArchitecturePage() {
       <PageHeader
         eyebrow="System design"
         title="Architecture"
-        description="How a request moves through MavRoutiq, which failures are retried, and what the running configuration actually is."
+        description="How a request moves through ZYNKTRON, which failures are retried, and what the running configuration actually is."
         actions={
           <Button asChild variant="outline" size="sm">
             <a href={`${API_BASE_URL}/docs`} target="_blank" rel="noreferrer">
@@ -153,7 +153,7 @@ export function ArchitecturePage() {
                     {model.kind === 'local' ? (
                       <Cpu className="size-3.5 text-brand" />
                     ) : (
-                      <Cloud className="size-3.5 text-sky-400/70" />
+                      <Cloud className="size-3.5 text-sand/70" />
                     )}
                   </div>
                   <div className="min-w-0">

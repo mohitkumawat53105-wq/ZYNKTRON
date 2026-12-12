@@ -1,4 +1,4 @@
-# MavRoutiq nginx template — TLS profile.
+# ZYNKTRON nginx template — TLS profile.
 # Rendered by the official image's envsubst entrypoint: ${API_TOKEN} is the
 # only placeholder, always defined by docker-compose.
 #

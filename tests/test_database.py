@@ -12,7 +12,7 @@ from app.storage.database import DatabaseRepository
 @pytest.fixture
 def test_db(tmp_path):
     """Isolated temporary SQLite database."""
-    db_file = str(tmp_path / "test_mavroutiq.db")
+    db_file = str(tmp_path / "test_zynktron.db")
     repo = DatabaseRepository(db_path=db_file)
     yield repo
     repo.clear()

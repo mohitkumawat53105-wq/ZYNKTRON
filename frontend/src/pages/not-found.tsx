@@ -11,7 +11,7 @@ export function NotFoundPage() {
           <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-brand/70">404</div>
           <h1 className="mt-3 text-xl font-medium tracking-tight text-foreground">This route does not exist</h1>
           <p className="mt-2 text-[12.5px] leading-relaxed text-foreground/55">
-            The page you requested is not part of the MavRoutiq dashboard.
+            The page you requested is not part of the ZYNKTRON dashboard.
           </p>
           <Button asChild className="mt-6">
             <Link to="/overview">Back to overview</Link>

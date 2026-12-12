@@ -1,4 +1,4 @@
-# MavRoutiq Dependencies (pinned)
+# ZYNKTRON Dependencies (pinned)
 # Direct dependencies, pinned to the versions validated by the test suite.
 # For a byte-reproducible install (Docker uses this), see requirements.lock.txt.
 #

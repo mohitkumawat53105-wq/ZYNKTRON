@@ -3,7 +3,7 @@ Pytest configuration and shared fixtures.
 
 Critical: the environment must be prepared BEFORE importing app.main.
 Otherwise the global DatabaseRepository singleton points at the real
-data/mavroutiq.db and integration tests pollute production analytics.
+data/zynktron.db and integration tests pollute production analytics.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import tempfile
 
 import pytest
 
-_TEST_DIR = tempfile.mkdtemp(prefix="mavroutiq-tests-")
-os.environ["DATABASE_PATH"] = os.path.join(_TEST_DIR, "test_mavroutiq.db")
+_TEST_DIR = tempfile.mkdtemp(prefix="zynktron-tests-")
+os.environ["DATABASE_PATH"] = os.path.join(_TEST_DIR, "test_zynktron.db")
 os.environ["STORE_PROMPTS"] = "true"
 os.environ["OPENAI_ENABLED"] = "false"
 os.environ["OLLAMA_NUM_CTX"] = "4096"
