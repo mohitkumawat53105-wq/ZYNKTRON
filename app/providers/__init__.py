@@ -9,7 +9,6 @@ ZYNKTRON supports two provider contracts:
 
 from __future__ import annotations
 
-from app.config import settings
 from app.providers.base import (
     BaseProvider,
     FALLBACK_ELIGIBLE,

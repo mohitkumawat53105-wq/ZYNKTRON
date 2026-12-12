@@ -181,7 +181,6 @@ Relevant runtime flags:
 | `CLOUD_ENABLED` | `false` | Allows cloud routing. A key alone is not enough. |
 | `STORE_PROMPTS` | `false` | Stores prompt text in SQLite for local search. Off by default for privacy. |
 | `OLLAMA_NUM_CTX` | `4096` | Local context window. |
-| `OLLAMA_NUM_PREDICT` | `512` | Default max generated tokens. |
 | `OLLAMA_THINK` | `false` | Disables Qwen thinking traces for faster responses. |
 | `OLLAMA_KEEP_ALIVE` | `10m` | Keeps the local model warm between requests. |
 | `DEFAULT_TEMPERATURE` / `DEFAULT_TOP_P` | `0.2` / `0.9` | Generation defaults surfaced to the UI. |

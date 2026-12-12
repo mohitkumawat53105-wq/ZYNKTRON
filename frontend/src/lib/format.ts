@@ -43,11 +43,6 @@ export function formatMs(value: number | null | undefined): string {
   return `${value.toFixed(0)} ms`
 }
 
-export function formatTokens(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—'
-  return formatCompact(value)
-}
-
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)

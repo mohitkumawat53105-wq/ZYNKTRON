@@ -15,7 +15,6 @@ from app.providers import (
     OpenAIProvider,
     ProviderAuthenticationError,
     ProviderBadRequest,
-    ProviderRateLimited,
     ProviderTimeout,
     ProviderUnavailable,
     get_provider,

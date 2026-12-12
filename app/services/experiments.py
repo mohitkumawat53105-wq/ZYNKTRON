@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from pathlib import Path
 
 from app.config import _PROJECT_ROOT
 from app.schemas import ExperimentFile, ExperimentsResponse

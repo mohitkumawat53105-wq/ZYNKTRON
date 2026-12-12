@@ -27,7 +27,7 @@ from app.router.model_registry import (
     find_profile,
     strongest_profile,
 )
-from app.schemas import RoutingMode, TaskCategory
+from app.schemas import RoutingMode
 from app.services import costing
 from app.storage.database import DatabaseRepository
 

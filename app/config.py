@@ -74,7 +74,6 @@ class Settings:
 
     # Runtime controls that keep a 4 GB GPU usable.
     OLLAMA_NUM_CTX: int = _env_int("OLLAMA_NUM_CTX", 4096)
-    OLLAMA_NUM_PREDICT: int = _env_int("OLLAMA_NUM_PREDICT", 512)
     OLLAMA_THINK: bool = _env_bool("OLLAMA_THINK", False)
     OLLAMA_KEEP_ALIVE: str = os.getenv("OLLAMA_KEEP_ALIVE", "10m")
 

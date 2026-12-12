@@ -15,7 +15,7 @@ from typing import Any
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, f1_score
+from sklearn.metrics import f1_score
 from sklearn.pipeline import Pipeline
 
 from app.classifiers.base import BaseClassifier

@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 
 import { discoverProviderModels, type DiscoveredModel } from '@/lib/api'
 
-export type ByokStatus = 'idle' | 'loading' | 'ready' | 'error'
+type ByokStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface ByokContextValue {
   apiKey: string | null

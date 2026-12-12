@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.main import UI_AVAILABLE
-from app.schemas import ProviderResponse, RequestStatus
+from app.schemas import ProviderResponse
 from app.services.orchestrator import ModelDiscoveryResult
 
 

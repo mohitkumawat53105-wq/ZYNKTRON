@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cloudEndpointLabel, formatMs, formatRatio, formatTokens, providerLabel, titleCase, truncate } from './format'
+import { cloudEndpointLabel, formatMs, formatRatio, providerLabel, titleCase, truncate } from './format'
 
 describe('format helpers', () => {
   it('formats latency using readable units', () => {
@@ -14,12 +14,6 @@ describe('format helpers', () => {
     expect(formatRatio(0.8611111, 2)).toBe('86.11%')
     expect(formatRatio(1)).toBe('100.0%')
     expect(formatRatio(null)).toBe('—')
-  })
-
-  it('formats compact token counts', () => {
-    expect(formatTokens(0)).toBe('0')
-    expect(formatTokens(12500)).toBe('12.5K')
-    expect(formatTokens(null)).toBe('—')
   })
 
   it('normalizes enum-like labels', () => {

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.router import RoutingEngine, RoutingPolicy, Target
+from app.router import RoutingEngine
 from app.schemas import RoutingMode, TaskCategory
 
 

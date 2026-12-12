@@ -5,11 +5,9 @@ Unit tests for Fallback Manager.
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
-import pytest
 
 from app.providers import (
     ProviderAuthenticationError,
-    ProviderBadRequest,
     ProviderTimeout,
     ProviderUnavailable,
 )

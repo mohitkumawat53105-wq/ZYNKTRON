@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-export interface TooltipEntry {
+interface TooltipEntry {
   name?: string | number
   value?: number | string
   color?: string

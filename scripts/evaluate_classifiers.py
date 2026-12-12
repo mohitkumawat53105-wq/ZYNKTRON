@@ -9,7 +9,6 @@ Measures: Accuracy, Macro-Precision, Macro-Recall, Macro-F1, Confusion Matrix.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -21,7 +20,6 @@ if str(_PROJECT_ROOT) not in sys.path:
 import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
-    classification_report,
     confusion_matrix,
     precision_recall_fscore_support,
 )

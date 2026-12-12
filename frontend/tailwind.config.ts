@@ -46,7 +46,6 @@ export default {
         },
         brand: {
           DEFAULT: '#D6F35C',
-          soft: 'rgba(214, 243, 92, 0.12)',
         },
         sage: '#8DB3A0',
         sand: '#E2C275',
@@ -63,32 +62,18 @@ export default {
         display: ['Outfit Variable', 'Outfit', 'Inter Variable', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono Variable', 'JetBrains Mono', 'ui-monospace', 'monospace'],
       },
-      letterSpacing: {
-        tightest: '-0.045em',
-      },
       boxShadow: {
-        panel: '0 32px 80px -32px rgba(0, 0, 0, 0.7)',
         card: '0 1px 2px rgba(0, 0, 0, 0.35)',
         float: '0 2px 8px rgba(0, 0, 0, 0.4), 0 32px 64px -28px rgba(0, 0, 0, 0.7)',
       },
       keyframes: {
-        'fade-up': {
-          from: { opacity: '0', transform: 'translateY(8px)' },
-          to: { opacity: '1', transform: 'translateY(0)' },
-        },
         'fade-in': {
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
-        'pulse-soft': {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.45' },
-        },
       },
       animation: {
-        'fade-up': 'fade-up 400ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'fade-in': 'fade-in 300ms ease-out both',
-        'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
       },
     },
   },

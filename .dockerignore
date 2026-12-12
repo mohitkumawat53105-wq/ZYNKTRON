@@ -17,7 +17,6 @@ node_modules/
 frontend/node_modules/
 frontend/dist/
 tests/
-docs/
 # Local tunnel binaries (~90 MB) — downloaded on demand by start-website.ps1.
 tools/
 data/*.db

@@ -80,18 +80,6 @@
 }
 
 @layer components {
-  .surface {
-    @apply rounded-xl bg-card;
-  }
-
-  .hairline {
-    @apply border-foreground/[0.08];
-  }
-
-  .text-balance {
-    text-wrap: balance;
-  }
-
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -158,17 +146,5 @@
   .markdown th,
   .markdown td {
     @apply border border-foreground/10 px-2 py-1.5;
-  }
-}
-
-@layer utilities {
-  .animate-delay-100 {
-    animation-delay: 100ms;
-  }
-  .animate-delay-200 {
-    animation-delay: 200ms;
-  }
-  .animate-delay-300 {
-    animation-delay: 300ms;
   }
 }

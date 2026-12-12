@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from app.classifiers import MLClassifier, RuleBasedClassifier, get_classifier
-from app.schemas import ClassificationResult, TaskCategory
+from app.schemas import TaskCategory
 
 
 class TestRuleBasedClassifier:

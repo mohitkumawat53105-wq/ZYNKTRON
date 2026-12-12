@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import os
 import sys
-import time
 from pathlib import Path
 from statistics import mean, median
 
@@ -30,7 +29,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 from app.classifiers import MLClassifier, RuleBasedClassifier
 from app.config import settings
 from app.router import FallbackManager, RoutingEngine, Target
-from app.schemas import RequestStatus, RoutingMode, TaskCategory
+from app.schemas import RequestStatus, RoutingMode
 from app.services.quality import evaluate_quality_heuristic
 
 BENCHMARK_PROMPTS = [
