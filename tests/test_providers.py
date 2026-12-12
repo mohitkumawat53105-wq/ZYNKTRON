@@ -133,7 +133,7 @@ class TestOpenAIProvider:
         with pytest.raises(ProviderAuthenticationError):
             provider.generate("Hi")
 
-    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", True)
+    @patch("app.providers.openai_provider.settings.CLOUD_ENABLED", True)
     @patch("httpx.Client.post")
     def test_openai_generate_success(self, mock_post):
         mock_response = MagicMock()
@@ -154,7 +154,7 @@ class TestOpenAIProvider:
         assert res.input_tokens == 7
         assert res.output_tokens == 11
 
-    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", False)
+    @patch("app.providers.openai_provider.settings.CLOUD_ENABLED", False)
     @patch("httpx.Client.post")
     def test_openai_disabled_is_never_called(self, mock_post):
         provider = OpenAIProvider(model="test-model", api_key="sk-test")
@@ -162,7 +162,7 @@ class TestOpenAIProvider:
             provider.generate("Hi")
         mock_post.assert_not_called()
 
-    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", True)
+    @patch("app.providers.openai_provider.settings.CLOUD_ENABLED", True)
     @patch("httpx.Client.post")
     def test_openai_auth_error(self, mock_post):
         mock_response = MagicMock()
@@ -174,7 +174,7 @@ class TestOpenAIProvider:
         with pytest.raises(ProviderAuthenticationError):
             provider.generate("Hi")
 
-    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", True)
+    @patch("app.providers.openai_provider.settings.CLOUD_ENABLED", True)
     @patch("httpx.Client.post")
     def test_openai_unknown_model_is_bad_request(self, mock_post):
         mock_response = MagicMock()
@@ -283,7 +283,7 @@ class TestOpenAIProvider:
         assert ok is False
         assert "did not answer" in detail
 
-    @patch("app.providers.openai_provider.settings.OPENAI_ENABLED", False)
+    @patch("app.providers.openai_provider.settings.CLOUD_ENABLED", False)
     @patch("httpx.Client.post")
     def test_openai_explicit_key_bypasses_server_cloud_switch(self, mock_post):
         mock_response = MagicMock()

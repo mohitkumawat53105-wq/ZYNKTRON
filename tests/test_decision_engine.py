@@ -49,8 +49,8 @@ def _two_targets():
     Deterministic regardless of whether a real .env key exists.
     """
     with (
-        patch.object(settings, "OPENAI_ENABLED", True),
-        patch.object(settings, "OPENAI_API_KEY", "nvapi-test-key"),
+        patch.object(settings, "CLOUD_ENABLED", True),
+        patch.object(settings, "CLOUD_API_KEY", "nvapi-test-key"),
     ):
         yield
 
@@ -336,7 +336,7 @@ class TestEmptyAnswerNeverSucceeds:
         mock_client.post.return_value = mock_response
 
         with (
-            patch.object(settings, "OPENAI_ENABLED", True),
+            patch.object(settings, "CLOUD_ENABLED", True),
             patch("app.providers.openai_provider.httpx.Client", return_value=mock_client),
             pytest.raises(ProviderUnavailable) as excinfo,
         ):
@@ -358,7 +358,7 @@ class TestEmptyAnswerNeverSucceeds:
         mock_client.post.return_value = mock_response
 
         with (
-            patch.object(settings, "OPENAI_ENABLED", True),
+            patch.object(settings, "CLOUD_ENABLED", True),
             patch("app.providers.openai_provider.httpx.Client", return_value=mock_client),
             pytest.raises(ProviderUnavailable),
         ):
@@ -377,7 +377,7 @@ class TestEmptyAnswerNeverSucceeds:
         mock_client.post.return_value = mock_response
 
         with (
-            patch.object(settings, "OPENAI_ENABLED", True),
+            patch.object(settings, "CLOUD_ENABLED", True),
             patch("app.providers.openai_provider.httpx.Client", return_value=mock_client),
         ):
             result = provider.generate("What is the answer?")

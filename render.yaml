@@ -3,7 +3,8 @@
 # One-time setup (README "Step 8 — Always-on cloud instance"):
 #   1. Push this repository to GitHub.
 #   2. Render dashboard -> New -> Blueprint -> select the repo (reads this file).
-#   3. When prompted, set OPENAI_API_KEY to your NVIDIA NIM key (nvapi-...).
+#   3. When prompted, set CLOUD_API_KEY to your provider key (NVIDIA NIM keys
+#      start with nvapi-; any OpenAI-compatible provider works).
 #   4. Deploy. The service gets a permanent https://zynktron-*.onrender.com URL.
 #
 # This instance is cloud-only: there is no GPU/Ollama in the cloud, so the
@@ -18,15 +19,15 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
-      # NVIDIA NIM (OpenAI-compatible). sync:false -> you paste it in the
-      # Render dashboard, and it is never committed to the repo.
-      - key: OPENAI_API_KEY
+      # Cloud target (OpenAI-compatible). sync:false -> you paste the key in
+      # the Render dashboard, and it is never committed to the repo.
+      - key: CLOUD_API_KEY
         sync: false
-      - key: OPENAI_BASE_URL
+      - key: CLOUD_BASE_URL
         value: https://integrate.api.nvidia.com/v1
-      - key: OPENAI_MODEL
+      - key: CLOUD_MODEL
         value: nvidia/nemotron-3-ultra-550b-a55b
-      - key: OPENAI_ENABLED
+      - key: CLOUD_ENABLED
         value: "true"
       # Privacy: prompt text is not persisted (metadata-only history).
       - key: STORE_PROMPTS

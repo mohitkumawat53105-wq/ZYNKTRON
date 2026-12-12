@@ -18,7 +18,7 @@ import pytest
 _TEST_DIR = tempfile.mkdtemp(prefix="zynktron-tests-")
 os.environ["DATABASE_PATH"] = os.path.join(_TEST_DIR, "test_zynktron.db")
 os.environ["STORE_PROMPTS"] = "true"
-os.environ["OPENAI_ENABLED"] = "false"
+os.environ["CLOUD_ENABLED"] = "false"
 os.environ["OLLAMA_NUM_CTX"] = "4096"
 # Auth is opt-in; tests toggle it explicitly (see tests/test_auth.py), so the
 # ambient environment must never leak a token into the suite. An explicit ""

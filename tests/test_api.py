@@ -192,7 +192,7 @@ class TestEnrichedApiContract:
         assert response.status_code == 200
         data = response.json()
         assert data["version"]
-        assert "openai_configured" in data
+        assert "cloud_configured" in data
         assert "cloud_provider" in data
         assert "store_prompts" in data
         assert "gemini" not in str(data).lower()

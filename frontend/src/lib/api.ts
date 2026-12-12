@@ -1,10 +1,11 @@
 /**
  * Typed client for the ZYNKTRON FastAPI backend.
  *
- * Server-configured provider credentials (NVIDIA NIM, Ollama) live server-side
- * only and are never sent to the browser. A user may optionally enter their
- * own provider key in the UI; it is kept in memory for the tab, sent to the
- * local API only for that request/discovery call, and never persisted.
+ * Server-configured provider credentials (any OpenAI-compatible cloud
+ * provider, plus Ollama) live server-side only and are never sent to the
+ * browser. A user may optionally enter their own provider key in the UI; it is
+ * kept in memory for the tab, sent to the local API only for that
+ * request/discovery call, and never persisted.
  */
 
 /**
@@ -96,11 +97,11 @@ export interface SystemInfo {
   ollama_base_url: string
   ollama_num_ctx: number
   ollama_think: boolean
-  openai_model: string
-  openai_base_url: string
-  openai_configured: boolean
-  openai_enabled: boolean
-  openai_active: boolean
+  cloud_model: string
+  cloud_base_url: string
+  cloud_configured: boolean
+  cloud_enabled: boolean
+  cloud_active: boolean
   cloud_provider: string | null
   store_prompts: boolean
   default_temperature: number
@@ -368,7 +369,8 @@ export function fetchModels(): Promise<ModelsResponse> {
 }
 
 /**
- * List the models a caller-supplied NVIDIA NIM key can see.
+ * List the models a caller-supplied cloud API key can see on the server's
+ * configured OpenAI-compatible endpoint.
  *
  * The key travels in a request header to our own API, which makes one
  * read-only GET /models call upstream. It is never placed in a URL, stored,

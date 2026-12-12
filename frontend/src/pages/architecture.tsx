@@ -25,7 +25,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { API_BASE_URL, API_ORIGIN, fetchModels, fetchSystemInfo } from '@/lib/api'
-import { formatNumber, providerLabel } from '@/lib/format'
+import { cloudEndpointLabel, formatNumber, providerLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const STAGES = [
@@ -159,7 +159,10 @@ export function ArchitecturePage() {
                   <div className="min-w-0">
                     <div className="truncate font-mono text-[11px] text-foreground/70">{model.model}</div>
                     <div className="mt-0.5 text-[10px] text-foreground/45">
-                      {providerLabel(model.provider)} · {model.kind} · role {model.role}
+                      {model.provider === 'openai'
+                        ? cloudEndpointLabel(model.base_url)
+                        : providerLabel(model.provider)}{' '}
+                      · {model.kind} · role {model.role}
                     </div>
                     {model.detail && (
                       <div className="mt-1 line-clamp-2 text-[9.5px] leading-relaxed text-foreground/45">{model.detail}</div>
@@ -269,26 +272,19 @@ export function ArchitecturePage() {
               </div>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
-                  <KeyRound className="size-3.5 text-foreground/45" /> NVIDIA NIM key
+                  <KeyRound className="size-3.5 text-foreground/45" /> Cloud API key
                 </span>
-                <Badge variant={system.openai_configured ? 'success' : 'muted'}>
-                  {system.openai_configured ? 'present server-side' : 'missing'}
+                <Badge variant={system.cloud_configured ? 'success' : 'muted'}>
+                  {system.cloud_configured ? 'present server-side' : 'missing'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
                 <span className="flex items-center gap-2 text-foreground/55">
-                  <KeyRound className="size-3.5 text-foreground/45" /> OpenAI-compatible key
+                  <Globe className="size-3.5 text-foreground/45" /> Cloud endpoint
                 </span>
-                <Badge variant={system.openai_configured ? 'success' : 'muted'}>
-                  {system.openai_configured ? 'present server-side' : 'missing'}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
-                <span className="flex items-center gap-2 text-foreground/55">
-                  <Globe className="size-3.5 text-foreground/45" /> Cloud execution
-                </span>
-                <Badge variant={system.cloud_provider ? 'success' : 'warning'}>
-                  {system.cloud_provider ? `enabled · ${providerLabel(system.cloud_provider)}` : 'disabled'}
+                <Badge variant={system.cloud_provider ? 'success' : 'warning'} title={system.cloud_base_url}>
+                  {cloudEndpointLabel(system.cloud_base_url)}
+                  {system.cloud_provider ? ' · enabled' : ' · disabled'}
                 </Badge>
               </div>
               <div className="flex items-start gap-2 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">

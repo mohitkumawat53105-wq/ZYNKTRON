@@ -120,19 +120,19 @@ class Orchestrator:
                 )
             )
 
-        # ── NVIDIA NIM / OpenAI-compatible cloud model ──────
-        openai = OpenAIProvider(model=settings.OPENAI_MODEL)
-        oa_configured = settings.openai_available
-        oa_enabled = settings.OPENAI_ENABLED
+        # ── OpenAI-compatible cloud model (NVIDIA NIM by default) ──
+        openai = OpenAIProvider(model=settings.CLOUD_MODEL)
+        oa_configured = settings.cloud_available
+        oa_enabled = settings.CLOUD_ENABLED
         oa_metadata_ok = False
-        oa_detail = "NVIDIA NIM API key is not configured (OPENAI_API_KEY)."
+        oa_detail = "Cloud API key is not configured (CLOUD_API_KEY)."
 
         if oa_configured:
             oa_metadata_ok, oa_metadata_detail = openai.check_model_access()
             if not oa_enabled:
                 oa_detail = (
                     "API key is configured, but cloud routing is disabled "
-                    "(OPENAI_ENABLED=false). Enable it only after confirming "
+                    "(CLOUD_ENABLED=false). Enable it only after confirming "
                     "the model name and account credit."
                 )
             elif oa_metadata_ok:
@@ -143,7 +143,7 @@ class Orchestrator:
         models.append(
             ModelInfo(
                 provider="openai",
-                model=settings.OPENAI_MODEL,
+                model=settings.CLOUD_MODEL,
                 available=oa_configured and oa_enabled and oa_metadata_ok,
                 kind="cloud",
                 configured=oa_configured,
@@ -153,7 +153,7 @@ class Orchestrator:
                 role="cloud",
                 is_default=False,
                 context_window=None,
-                base_url=settings.OPENAI_BASE_URL,
+                base_url=settings.CLOUD_BASE_URL,
                 detail=oa_detail,
             )
         )

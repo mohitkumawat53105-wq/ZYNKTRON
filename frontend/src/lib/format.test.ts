@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatMs, formatRatio, formatTokens, providerLabel, titleCase, truncate } from './format'
+import { cloudEndpointLabel, formatMs, formatRatio, formatTokens, providerLabel, titleCase, truncate } from './format'
 
 describe('format helpers', () => {
   it('formats latency using readable units', () => {
@@ -28,10 +28,18 @@ describe('format helpers', () => {
     expect(titleCase(null)).toBe('—')
   })
 
-  it('names the OpenAI-compatible cloud target as NVIDIA NIM', () => {
-    expect(providerLabel('openai')).toBe('NVIDIA NIM')
+  it('names the OpenAI-compatible cloud target generically', () => {
+    expect(providerLabel('openai')).toBe('Cloud')
     expect(providerLabel('ollama')).toBe('Ollama')
     expect(providerLabel(null)).toBe('—')
+  })
+
+  it('names known cloud endpoints and falls back to the protocol name', () => {
+    expect(cloudEndpointLabel('https://integrate.api.nvidia.com/v1')).toBe('NVIDIA NIM')
+    expect(cloudEndpointLabel('https://openrouter.ai/api/v1')).toBe('OpenRouter')
+    expect(cloudEndpointLabel('https://api.groq.com/openai/v1')).toBe('Groq')
+    expect(cloudEndpointLabel('https://llm.example.com/v1')).toBe('OpenAI-compatible')
+    expect(cloudEndpointLabel(null)).toBe('Cloud provider')
   })
 
   it('truncates long text at a stable boundary', () => {

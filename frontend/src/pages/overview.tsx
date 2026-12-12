@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchAnalytics, fetchHistory, fetchModels, fetchSystemInfo } from '@/lib/api'
 import {
+  cloudEndpointLabel,
   formatCompact,
   formatDateShort,
   formatMs,
@@ -390,8 +391,10 @@ export function OverviewPage() {
               <div className="text-[11.5px] font-medium text-foreground/70">Cloud routing</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
                 {system.cloud_provider
-                  ? `Active target: ${providerLabel(system.cloud_provider)}`
-                  : `NVIDIA NIM key ${system.openai_configured ? 'configured' : 'missing'}`}
+                  ? `Active target: ${cloudEndpointLabel(system.cloud_base_url)}`
+                  : system.cloud_configured
+                    ? `${cloudEndpointLabel(system.cloud_base_url)} key configured`
+                    : 'Cloud API key missing'}
                 {' · cloud '}
                 <span className="font-mono text-foreground/55">
                   {system.cloud_provider ? 'enabled' : 'disabled'}

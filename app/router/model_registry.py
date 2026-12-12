@@ -45,6 +45,15 @@ def _env_float_or(name: str, default: float | None) -> float | None:
         return default
 
 
+def _env_float_first(names: tuple[str, ...], default: float | None) -> float | None:
+    """Return the first parseable float among env aliases."""
+    for name in names:
+        value = _env_float_or(name, None)
+        if value is not None:
+            return value
+    return default
+
+
 @dataclass(frozen=True)
 class ModelProfile:
     """Capability and pricing facts for one configured target."""
@@ -92,19 +101,21 @@ _LOCAL_CODING_CAPABILITY = {
     "general": 0.55, "summarization": 0.50, "math": 0.40,
     "reasoning": 0.35, "coding": 0.60, "unknown": 0.50,
 }
-_NIM_CLOUD_CAPABILITY = {
+_CLOUD_CAPABILITY = {
     "general": 0.80, "summarization": 0.85, "math": 0.85,
     "reasoning": 0.85, "coding": 0.85, "unknown": 0.80,
 }
 
 _LOCAL_COST_SOURCE = "local inference - no API charge (electricity/hardware excluded)"
-# NVIDIA does not publish a per-token price for the hosted catalog (it is a
-# free credit allowance); this is the model vendor's published list price.
-_NIM_COST_SOURCE = (
+# The shipped cloud target is NVIDIA NIM. NVIDIA does not publish a per-token
+# price for the hosted catalog (it is a free credit allowance), so the default
+# is the model vendor's published list price. Any OpenAI-compatible provider
+# can be configured; override the amount and source with CLOUD_PRICE_* env.
+_CLOUD_COST_SOURCE = (
     "NVIDIA Nemotron 3 Ultra published serverless list price (Baseten, "
     "listed on build.nvidia.com); NVIDIA NIM hosted API itself bills free "
     "credits - treat as list-price estimate, override with "
-    "OPENAI_PRICE_* env vars"
+    "CLOUD_PRICE_* env vars"
 )
 
 
@@ -174,18 +185,22 @@ def build_registry() -> list[ModelProfile]:
             )
         )
 
-    # NVIDIA NIM / OpenAI-compatible target (opt-in). This is the only cloud
-    # contract the registry supports.
-    if settings.openai_active:
+    # Cloud target (opt-in). The wire provider id stays "openai" because the
+    # endpoint speaks the OpenAI-compatible protocol.
+    if settings.cloud_active:
         profiles.append(
             ModelProfile(
                 provider="openai",
-                model=settings.OPENAI_MODEL,
+                model=settings.CLOUD_MODEL,
                 kind="cloud",
-                capability=dict(_NIM_CLOUD_CAPABILITY),
-                cost_in_per_mtok=_env_float_or("OPENAI_PRICE_INPUT_PER_MTOK", 0.60),
-                cost_out_per_mtok=_env_float_or("OPENAI_PRICE_OUTPUT_PER_MTOK", 2.40),
-                cost_source=_NIM_COST_SOURCE,
+                capability=dict(_CLOUD_CAPABILITY),
+                cost_in_per_mtok=_env_float_first(
+                    ("CLOUD_PRICE_INPUT_PER_MTOK", "OPENAI_PRICE_INPUT_PER_MTOK"), 0.60
+                ),
+                cost_out_per_mtok=_env_float_first(
+                    ("CLOUD_PRICE_OUTPUT_PER_MTOK", "OPENAI_PRICE_OUTPUT_PER_MTOK"), 2.40
+                ),
+                cost_source=_CLOUD_COST_SOURCE,
                 latency_prior="fast",
             )
         )

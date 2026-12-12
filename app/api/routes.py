@@ -61,7 +61,7 @@ def discover_models(
     x_provider_api_key: str | None = Header(
         default=None,
         alias="X-Provider-API-Key",
-        description="Caller-supplied NVIDIA NIM / OpenAI-compatible API key. Never stored.",
+        description="Caller-supplied cloud API key (any OpenAI-compatible provider). Never stored.",
     ),
 ):
     """
@@ -96,7 +96,7 @@ def discover_models(
 
     return ProviderModelsResponse(
         provider="openai",
-        base_url=settings.OPENAI_BASE_URL,
+        base_url=settings.CLOUD_BASE_URL,
         count=len(result.models),
         models=[DiscoveredModel(**entry) for entry in result.models],
         validated=result.validated,
@@ -121,8 +121,8 @@ def route_request(
         default=None,
         alias="X-Provider-API-Key",
         description=(
-            "Optional caller-supplied NVIDIA NIM / OpenAI-compatible API key "
-            "for this request only. Never stored."
+            "Optional caller-supplied cloud API key (any OpenAI-compatible "
+            "provider) for this request only. Never stored."
         ),
     ),
 ):
@@ -237,11 +237,11 @@ def get_system_info():
         ollama_base_url=settings.OLLAMA_BASE_URL,
         ollama_num_ctx=settings.OLLAMA_NUM_CTX,
         ollama_think=settings.OLLAMA_THINK,
-        openai_model=settings.OPENAI_MODEL,
-        openai_base_url=settings.OPENAI_BASE_URL,
-        openai_configured=settings.openai_available,
-        openai_enabled=settings.OPENAI_ENABLED,
-        openai_active=settings.openai_active,
+        cloud_model=settings.CLOUD_MODEL,
+        cloud_base_url=settings.CLOUD_BASE_URL,
+        cloud_configured=settings.cloud_available,
+        cloud_enabled=settings.CLOUD_ENABLED,
+        cloud_active=settings.cloud_active,
         cloud_provider=settings.cloud_provider,
         store_prompts=settings.STORE_PROMPTS,
         default_temperature=settings.DEFAULT_TEMPERATURE,

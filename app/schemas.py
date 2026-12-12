@@ -330,11 +330,11 @@ class SystemInfoResponse(BaseModel):
     ollama_base_url: str
     ollama_num_ctx: int
     ollama_think: bool
-    openai_model: str
-    openai_base_url: str
-    openai_configured: bool
-    openai_enabled: bool
-    openai_active: bool
+    cloud_model: str
+    cloud_base_url: str
+    cloud_configured: bool
+    cloud_enabled: bool
+    cloud_active: bool
     cloud_provider: str | None
     store_prompts: bool
     default_temperature: float

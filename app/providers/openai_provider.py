@@ -4,10 +4,10 @@ OpenAI-compatible Provider Adapter.
 Connects to any endpoint that speaks the OpenAI /chat/completions protocol:
 OpenAI, OpenRouter, Groq, DeepSeek, Together, Mistral, LM Studio, vLLM, or
 another Ollama's /v1 surface. The endpoint and model are configured with
-OPENAI_BASE_URL and OPENAI_MODEL in .env.
+CLOUD_BASE_URL and CLOUD_MODEL in .env.
 
 Like the rest of the cloud path, server-key generation is gated by
-OPENAI_ENABLED: a key can exist while the account has no credit or the model
+CLOUD_ENABLED: a key can exist while the account has no credit or the model
 name is wrong, so automatic routing must not send traffic until the operator
 explicitly enables cloud execution. A caller-supplied BYOK key is an explicit
 per-request choice and may be used while the server-wide switch is off; it is
@@ -43,12 +43,12 @@ class OpenAIProvider(BaseProvider):
         timeout: float | None = None,
         byok: bool = False,
     ):
-        self._model = model or settings.OPENAI_MODEL
-        self._api_key = api_key if api_key is not None else settings.OPENAI_API_KEY
+        self._model = model or settings.CLOUD_MODEL
+        self._api_key = api_key if api_key is not None else settings.CLOUD_API_KEY
         # A caller-supplied key (BYOK) is an explicit, per-request choice, so
         # it may generate even when the server's own cloud routing is disabled.
         self._byok = byok and bool(str(self._api_key).strip())
-        self._base_url = (base_url or settings.OPENAI_BASE_URL).rstrip("/")
+        self._base_url = (base_url or settings.CLOUD_BASE_URL).rstrip("/")
         self._timeout = timeout if timeout is not None else float(settings.REQUEST_TIMEOUT_SECONDS)
 
     @property
@@ -65,7 +65,7 @@ class OpenAIProvider(BaseProvider):
 
     @property
     def enabled(self) -> bool:
-        return settings.OPENAI_ENABLED
+        return settings.CLOUD_ENABLED
 
     @property
     def _headers(self) -> dict[str, str]:
@@ -105,18 +105,18 @@ class OpenAIProvider(BaseProvider):
         generation opt-in regardless of this result.
         """
         if not self.is_available():
-            return False, "OpenAI-compatible API key is not configured."
+            return False, "Cloud API key is not configured."
         try:
             with httpx.Client(timeout=5.0) as client:
                 res = client.get(f"{self._base_url}/models", headers=self._headers)
         except httpx.HTTPError as exc:
             return False, f"Cannot reach {self._base_url}: {exc}"
         if res.status_code in (401, 403):
-            return False, f"Authentication failed (HTTP {res.status_code}). Check OPENAI_API_KEY."
+            return False, f"Authentication failed (HTTP {res.status_code}). Check CLOUD_API_KEY."
         if res.status_code == 404:
             return False, (
                 f"Endpoint {self._base_url} returned 404 for /models. "
-                "Check OPENAI_BASE_URL."
+                "Check CLOUD_BASE_URL."
             )
         if res.status_code >= 400:
             return False, f"Model listing failed (HTTP {res.status_code}): {res.text[:200]}"
@@ -131,7 +131,7 @@ class OpenAIProvider(BaseProvider):
             return True, f"Model '{self._model}' listed by {self._base_url}."
         return False, (
             f"Key accepted, but model '{self._model}' is not offered here. "
-            "Check OPENAI_MODEL."
+            "Check CLOUD_MODEL."
         )
 
     def discover_models(self, api_key: str | None = None) -> list[dict[str, Any]]:
@@ -179,7 +179,7 @@ class OpenAIProvider(BaseProvider):
         if response.status_code == 404:
             raise ProviderUnavailable(
                 f"Endpoint {self._base_url} returned 404 for /models. "
-                "Check OPENAI_BASE_URL.",
+                "Check CLOUD_BASE_URL.",
                 provider=self.name,
             )
         if response.status_code >= 400:
@@ -391,13 +391,13 @@ class OpenAIProvider(BaseProvider):
         """Execute prompt generation via POST {base_url}/chat/completions."""
         if not self.is_available():
             raise ProviderAuthenticationError(
-                "OpenAI-compatible API key is not configured. Set OPENAI_API_KEY in .env.",
+                "Cloud API key is not configured. Set CLOUD_API_KEY in .env.",
                 provider=self.name,
             )
 
-        if not settings.OPENAI_ENABLED and not self._byok:
+        if not settings.CLOUD_ENABLED and not self._byok:
             raise ProviderUnavailable(
-                "OpenAI-compatible cloud routing is disabled. Set OPENAI_ENABLED=true "
+                "Cloud generation is disabled. Set CLOUD_ENABLED=true "
                 "after verifying the key, model, and account credit.",
                 provider=self.name,
             )
@@ -447,7 +447,7 @@ class OpenAIProvider(BaseProvider):
         if response.status_code == 404:
             raise ProviderBadRequest(
                 f"Model '{self._model}' not found at {self._base_url} (HTTP 404). "
-                "Check OPENAI_MODEL.",
+                "Check CLOUD_MODEL.",
                 provider=self.name,
             )
         if response.status_code >= 500:

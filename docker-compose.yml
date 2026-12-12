@@ -4,7 +4,7 @@
 #   NGINX_TEMPLATE=tls docker compose up    TLS profile — certs required
 #   docker compose --profile ollama up      also start a bundled Ollama
 #
-# Secrets are read from .env (git-ignored): API_AUTH_TOKEN, OPENAI_API_KEY.
+# Secrets are read from .env (git-ignored): API_AUTH_TOKEN, CLOUD_API_KEY.
 # The browser never receives API_AUTH_TOKEN — nginx injects it at the edge.
 
 name: zynktron
@@ -28,10 +28,10 @@ services:
       API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
       # NVIDIA NIM is the default cloud target; any OpenAI-compatible
       # endpoint works through the same contract.
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://integrate.api.nvidia.com/v1}
-      OPENAI_MODEL: ${OPENAI_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}
-      OPENAI_ENABLED: ${OPENAI_ENABLED:-false}
+      CLOUD_API_KEY: ${CLOUD_API_KEY:-${OPENAI_API_KEY:-}}
+      CLOUD_BASE_URL: ${CLOUD_BASE_URL:-${OPENAI_BASE_URL:-https://integrate.api.nvidia.com/v1}}
+      CLOUD_MODEL: ${CLOUD_MODEL:-${OPENAI_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}}
+      CLOUD_ENABLED: ${CLOUD_ENABLED:-${OPENAI_ENABLED:-false}}
       STORE_PROMPTS: ${STORE_PROMPTS:-false}
       # Provider/runtime tuning, inherited from .env when present.
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}

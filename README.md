@@ -29,7 +29,7 @@ User Prompt (React Dashboard / REST API)
        │
        ▼
  4. Bounded Fallback Execution (Max 1 retry; eligible errors only)
-    ├── Primary Target: Ollama (`qwen3.5:4b`) or NVIDIA NIM Cloud
+    ├── Primary Target: Ollama (`qwen3.5:4b`) or OpenAI-compatible Cloud (NVIDIA NIM default)
     └── Fallback Target: Alternative Provider / Model
        │
        ▼
@@ -49,7 +49,7 @@ User Prompt (React Dashboard / REST API)
 | Backend API | FastAPI + Uvicorn | High-performance async REST framework |
 | Frontend UI | React 19 + Vite + Tailwind CSS + Recharts | Dashboard: playground, registry, analytics, history, experiments |
 | Local LLM Engine | Ollama (`qwen3.5:4b`) | Fits within 4 GB VRAM budget; supports CPU fallback |
-| Cloud LLM | NVIDIA NIM (`nvidia/nemotron-3-ultra-550b-a55b`) | Optional cloud reasoning target |
+| Cloud LLM | Any OpenAI-compatible API (NVIDIA NIM default) | Optional cloud reasoning target |
 | Machine Learning | Scikit-learn (TF-IDF + Logistic Regression) | Lightweight, interpretable classifier |
 | Storage & Logging | SQLite | Zero-infrastructure local database |
 | Data Processing | Pandas | Offline evaluation table aggregation |
@@ -84,7 +84,7 @@ ZYNKTRON/
 │   │   ├── __init__.py          # Provider factory
 │   │   ├── base.py              # BaseProvider ABC & exception hierarchy
 │   │   ├── ollama_provider.py   # Ollama REST adapter
-│   │   └── openai_provider.py   # NVIDIA NIM / OpenAI-compatible adapter
+│   │   └── openai_provider.py   # OpenAI-compatible adapter (NVIDIA NIM default)
 │   ├── router/
 │   │   ├── __init__.py
 │   │   ├── routing_engine.py    # Category-to-model selection & manual override
@@ -124,7 +124,7 @@ ZYNKTRON/
 │   ├── test_classifiers.py      # Rule & ML classifier tests
 │   ├── test_database.py         # SQLite persistence & metrics tests
 │   ├── test_fallback.py         # Bounded fallback & error eligibility tests
-│   ├── test_providers.py        # Ollama & NVIDIA NIM adapter tests
+│   ├── test_providers.py        # Ollama & cloud adapter tests
 │   └── test_routing.py          # Routing engine & manual override tests
 ├── .dockerignore
 ├── .env.example
@@ -142,7 +142,7 @@ ZYNKTRON/
 
 | Member | Focus Area | Key Deliverables |
 |---|---|---|
-| **Member 1** | Backend & Provider Integration | FastAPI routes, Ollama adapter, NVIDIA NIM adapter, error normalization |
+| **Member 1** | Backend & Provider Integration | FastAPI routes, Ollama adapter, cloud provider adapter, error normalization |
 | **Member 2** | Intelligence & Routing Policy | Rule classifier, TF-IDF ML model, routing engine, fallback manager |
 | **Member 3** | UI, Storage & Evaluation | React dashboard, SQLite analytics, pytest suite, benchmark scripts |
 
@@ -167,9 +167,9 @@ Copy `.env.example` to `.env`:
 ```powershell
 Copy-Item .env.example .env
 ```
-*(Optional: add `OPENAI_API_KEY` for NVIDIA NIM, or point `OPENAI_BASE_URL` + `OPENAI_MODEL` at any OpenAI-compatible provider (OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server). ZYNKTRON works 100% offline with Ollama if the cloud key is left blank. Keep `OPENAI_ENABLED=false` unless cloud credit is confirmed.)*
+*(Optional: add `CLOUD_API_KEY` and point `CLOUD_BASE_URL` + `CLOUD_MODEL` at any OpenAI-compatible provider: NVIDIA NIM (the shipped default), OpenAI, OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server. ZYNKTRON works 100% offline with Ollama if the cloud key is left blank. Keep `CLOUD_ENABLED=false` unless cloud credit is confirmed. Legacy `OPENAI_*` names are still accepted, but `CLOUD_*` wins.)*
 
-**Bring your own key (BYOK).** You can also leave the server key blank and paste a key into **Models → Use your own NVIDIA NIM API key**. ZYNKTRON reads that key's provider model catalog, confirms the key with a one-token test request (some providers expose their catalog anonymously, so a listing alone is not proof), and adds the discovered models to the Playground picker for the browser tab. The key is held only in React memory: it is never written to `localStorage`, the database, request history, or logs, and is sent to the API only for model discovery/verification and that tab's cloud requests. Server-configured keys remain separate and are never sent to the browser.
+**Bring your own key (BYOK).** You can also leave the server key blank and paste a key into **Models → Use your own provider API key**. The key must belong to the endpoint shown in that card (the server's `CLOUD_BASE_URL`). ZYNKTRON reads that provider's model catalog, confirms the key with a one-token test request (some providers expose their catalog anonymously, so a listing alone is not proof), and adds the discovered models to the Playground picker for the browser tab. The key is held only in React memory: it is never written to `localStorage`, the database, request history, or logs, and is sent to the API only for model discovery/verification and that tab's cloud requests. Server-configured keys remain separate and are never sent to the browser.
 
 **Playground chats are tab-scoped.** Threads, the composer draft, and run parameters are kept in `sessionStorage` so switching between pages never loses a conversation; they disappear when the tab closes. Every message is still routed independently: earlier turns are displayed for context but are not sent to the model, because `POST /route` accepts one prompt per call. API keys are never part of that stored chat state.
 
@@ -177,8 +177,8 @@ Relevant runtime flags:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | — / `https://integrate.api.nvidia.com/v1` / `nvidia/nemotron-3-ultra-550b-a55b` | NVIDIA NIM cloud target; any OpenAI-compatible endpoint works. |
-| `OPENAI_ENABLED` | `false` | Allows cloud routing. A key alone is not enough. |
+| `CLOUD_API_KEY` / `CLOUD_BASE_URL` / `CLOUD_MODEL` | — / `https://integrate.api.nvidia.com/v1` / `nvidia/nemotron-3-ultra-550b-a55b` | Cloud target. NVIDIA NIM is the default; any OpenAI-compatible endpoint works. Legacy `OPENAI_*` aliases are accepted. |
+| `CLOUD_ENABLED` | `false` | Allows cloud routing. A key alone is not enough. |
 | `STORE_PROMPTS` | `false` | Stores prompt text in SQLite for local search. Off by default for privacy. |
 | `OLLAMA_NUM_CTX` | `4096` | Local context window. |
 | `OLLAMA_NUM_PREDICT` | `512` | Default max generated tokens. |
@@ -189,7 +189,7 @@ Relevant runtime flags:
 | `QUALITY_ESCALATION_ENABLED` / `QUALITY_ESCALATION_MIN_SCORE` | `true` / `3` | Quality gate: an answer scoring below 1–5 minimum gets exactly one bounded retry on a stronger model. |
 | `LOCAL_PREFERENCE_LOW_COMPLEXITY` | `true` | Prefers the $0 local target for low-complexity prompts (capability gate still applies first). |
 | `AVAILABILITY_CACHE_SECONDS` | `60` | TTL for provider availability probes used by the decision engine. |
-| `OPENAI_PRICE_INPUT_PER_MTOK` / `OPENAI_PRICE_OUTPUT_PER_MTOK` | vendor list price | Override list-price USD per million tokens for the OpenAI-compatible target when your contract differs. |
+| `CLOUD_PRICE_INPUT_PER_MTOK` / `CLOUD_PRICE_OUTPUT_PER_MTOK` | vendor list price | Override list-price USD per million tokens for the configured cloud target when your contract differs. Legacy `OPENAI_PRICE_*` names are accepted. |
 | `MODEL_PROFILE_OVERRIDES` | — | JSON keyed by `provider:model` to override capability scores or `cost_in`/`cost_out` per profile. |
 
 ### Step 4: Ensure Ollama is Running
@@ -251,8 +251,8 @@ Two links, two behaviors — same app:
 | | Local (this PC) | Cloud (Render) |
 |---|---|---|
 | Run when | PC on | always (free tier sleeps when idle, wakes in ~1 min) |
-| Local model (Ollama) | ✅ yes | ❌ no GPU — falls back to NIM automatically |
-| Cloud model (NVIDIA NIM) | ✅ yes | ✅ yes |
+| Local model (Ollama) | ✅ yes | ❌ no GPU — falls back to cloud automatically |
+| Cloud model (OpenAI-compatible; NVIDIA NIM default) | ✅ yes | ✅ yes |
 | URL | `http://<PC-IP>:8000` + tunnel | permanent `https://…onrender.com` |
 | History data | full, persistent | resets on redeploy (ephemeral disk) |
 
@@ -269,13 +269,13 @@ Two links, two behaviors — same app:
 **8B — Always-on cloud instance (free, works when your PC is off):**
 1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/ZYNKTRON.git && git push -u origin main` (auth via `gh auth login` or a PAT).
 2. Render dashboard → **New → Blueprint** → select the repo. Render reads `render.yaml`.
-3. When prompted, paste `OPENAI_API_KEY` (your `nvapi-…` NIM key). Deploy (~5 min: builds the Docker image, including the UI).
-4. You get a permanent `https://zynktron-*.onrender.com` URL. `OPENAI_ENABLED=true` and the NVIDIA NIM endpoint come from the blueprint — nothing else to configure.
+3. When prompted, paste `CLOUD_API_KEY` (an NVIDIA NIM `nvapi-…` key by default, or a key for whatever OpenAI-compatible endpoint you set in `render.yaml`). Deploy (~5 min: builds the Docker image, including the UI).
+4. You get a permanent `https://zynktron-*.onrender.com` URL. `CLOUD_ENABLED=true` and the NVIDIA NIM endpoint come from the blueprint — nothing else to configure unless you switch providers.
 
 Notes for 8B:
-- The cloud instance has no Ollama, so the Models page honestly shows the local target as unavailable; general/summarization prompts whose primary target is local **automatically retry on NIM** (bounded fallback, `app/router/fallback.py`).
+- The cloud instance has no Ollama, so the Models page honestly shows the local target as unavailable; general/summarization prompts whose primary target is local **automatically retry on the cloud target** (bounded fallback, `app/router/fallback.py`).
 - Free Render sleeps after 15 min without traffic (cold wake ≈ 1 min). Keep it warm with a free ping every 10 minutes (e.g. <https://cron-job.org>) hitting `/health`.
-- The URL is public: anyone who has it can spend your NIM quota (keys stay server-side either way). Keep the link unlisted and set a spend limit on the NIM key.
+- The URL is public: anyone who has it can spend your provider quota (keys stay server-side either way). Keep the link unlisted and set a spend limit on the provider key.
 - The Docker image is self-contained (`docker build -t zynktron . && docker run -p 8000:8000 zynktron` works anywhere: LAN box, VPS, Oracle always-free VM).
 
 ---
@@ -371,8 +371,8 @@ Configuration is read from `.env` (git-ignored) with safe defaults:
 |---|---|---|
 | `API_AUTH_TOKEN` | *(empty)* | Shared bearer token for every endpoint except `/health`. **Set this for any network-exposed deployment** — an unauthenticated API can be driven by anyone who can reach it. |
 | `STORE_PROMPTS` | `false` | Prompt bodies in History. Keep off for shared deployments. |
-| `OPENAI_ENABLED` | `false` | Cloud routing stays opt-in. |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | *(empty)* / NVIDIA NIM / `nvidia/nemotron-3-ultra-550b-a55b` | Cloud target; any OpenAI-compatible endpoint. |
+| `CLOUD_ENABLED` | `false` | Cloud routing stays opt-in. |
+| `CLOUD_API_KEY` / `CLOUD_BASE_URL` / `CLOUD_MODEL` | *(empty)* / NVIDIA NIM / `nvidia/nemotron-3-ultra-550b-a55b` | Cloud target; any OpenAI-compatible endpoint. Legacy `OPENAI_*` aliases are accepted. |
 | `WEB_PORT` | `8080` | Published UI port. |
 | `NGINX_TEMPLATE` | `http` | `http` or `tls` nginx profile. |
 | `OLLAMA_BASE_URL` | `http://host.docker.internal:11434` | Ollama on the host. |
@@ -403,7 +403,7 @@ before — authentication is opt-in via `API_AUTH_TOKEN` and disabled when unset
 - Local inference latency depends directly on GPU VRAM availability and hardware offload. Warm runs still take several seconds.
 - Rule-based classification can be sensitive to rare phrasing, while small-sample ML models require careful probability calibration.
 - ZYNKTRON logs **metadata only** (latencies, models, categories) by default. Prompt bodies are stored only when `STORE_PROMPTS=true`, which is intended for local demos; keep it off for shared deployments.
-- NVIDIA NIM may reject generation with HTTP 403/402 even when the key and model metadata are valid. `OPENAI_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. Set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (the shipped defaults target `https://integrate.api.nvidia.com/v1` with `nvidia/nemotron-3-ultra-550b-a55b`), then enable cloud routing only after confirming credit.
+- Cloud providers may reject generation with HTTP 403/402 even when the key and model metadata are valid; NVIDIA NIM is a common example. `CLOUD_ENABLED=false` keeps the provider out of automatic routing; the UI shows it as configured but disabled instead of sending traffic into a guaranteed failure. Set `CLOUD_API_KEY`, `CLOUD_BASE_URL` and `CLOUD_MODEL` (the shipped defaults target `https://integrate.api.nvidia.com/v1` with `nvidia/nemotron-3-ultra-550b-a55b`), then enable cloud routing only after confirming credit.
 - A provider failure is returned as HTTP 200 with `status: "failure"` and an error type. The React UI treats that as a failure; it never masks provider errors as success.
 - Fallback is capped at one attempt and requires a genuinely distinct configured target. With only one usable local target, a local outage cannot be rescued.
 - The checked-in routing evaluation is a smoke test; only the classification report supports comparative claims.

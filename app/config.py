@@ -46,6 +46,24 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
+def _env_first(*names: str, default: str = "") -> str:
+    """Return the first non-empty value among aliases, else the default."""
+    for name in names:
+        raw = os.getenv(name)
+        if raw is not None and raw.strip():
+            return raw.strip()
+    return default
+
+
+def _env_bool_first(names: tuple[str, ...], default: bool = False) -> bool:
+    """Return the first explicitly set boolean among aliases."""
+    for name in names:
+        raw = os.getenv(name)
+        if raw is not None and raw.strip():
+            return raw.strip().lower() in ("1", "true", "yes", "on")
+    return default
+
+
 class Settings:
     """Read-only application settings from environment variables."""
 
@@ -60,20 +78,28 @@ class Settings:
     OLLAMA_THINK: bool = _env_bool("OLLAMA_THINK", False)
     OLLAMA_KEEP_ALIVE: str = os.getenv("OLLAMA_KEEP_ALIVE", "10m")
 
-    # ── NVIDIA NIM / OpenAI-compatible API (cloud LLM) ──────
+    # ── Cloud LLM (OpenAI-compatible API) ───────────────────
     # ZYNKTRON speaks the OpenAI /chat/completions protocol, so the same
-    # adapter also works with OpenRouter, Groq, DeepSeek, Together, or a
-    # local vLLM/LM Studio server. The shipped defaults target NVIDIA NIM.
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-    OPENAI_BASE_URL: str = os.getenv(
-        "OPENAI_BASE_URL", "https://integrate.api.nvidia.com/v1"
+    # adapter works with NVIDIA NIM, OpenAI, OpenRouter, Groq, DeepSeek,
+    # Together, or a local vLLM/LM Studio server. The shipped defaults target
+    # NVIDIA NIM, but any compatible endpoint is supported.
+    #
+    # CLOUD_* is the current public contract. OPENAI_* remains as a legacy
+    # alias so existing .env files keep working; the CLOUD_* value wins.
+    CLOUD_API_KEY: str = _env_first("CLOUD_API_KEY", "OPENAI_API_KEY")
+    CLOUD_BASE_URL: str = _env_first(
+        "CLOUD_BASE_URL",
+        "OPENAI_BASE_URL",
+        default="https://integrate.api.nvidia.com/v1",
     )
-    OPENAI_MODEL: str = os.getenv(
-        "OPENAI_MODEL", "nvidia/nemotron-3-ultra-550b-a55b"
+    CLOUD_MODEL: str = _env_first(
+        "CLOUD_MODEL",
+        "OPENAI_MODEL",
+        default="nvidia/nemotron-3-ultra-550b-a55b",
     )
     # A key alone must never attract traffic: keep cloud routing opt-in until
     # the account credit and model name are confirmed.
-    OPENAI_ENABLED: bool = _env_bool("OPENAI_ENABLED", False)
+    CLOUD_ENABLED: bool = _env_bool_first(("CLOUD_ENABLED", "OPENAI_ENABLED"), False)
 
     # ── Application ─────────────────────────────────────────
     API_HOST: str = os.getenv("API_HOST", "127.0.0.1")
@@ -132,19 +158,14 @@ class Settings:
 
     # ── Derived helpers ─────────────────────────────────────
     @property
-    def openai_available(self) -> bool:
+    def cloud_available(self) -> bool:
         """True only when an OpenAI-compatible API key is actually configured."""
-        return bool(self.OPENAI_API_KEY and self.OPENAI_API_KEY.strip())
-
-    @property
-    def openai_active(self) -> bool:
-        """True only when the cloud target is configured and enabled."""
-        return self.openai_available and self.OPENAI_ENABLED
+        return bool(self.CLOUD_API_KEY and self.CLOUD_API_KEY.strip())
 
     @property
     def cloud_active(self) -> bool:
-        """True when the NVIDIA NIM / OpenAI-compatible target is usable."""
-        return self.openai_active
+        """True only when the cloud target is configured and enabled."""
+        return self.cloud_available and self.CLOUD_ENABLED
 
     @property
     def cloud_provider(self) -> str | None:
@@ -153,18 +174,18 @@ class Settings:
         ZYNKTRON ships one cloud contract (OpenAI-compatible), so the id is
         stable even when the endpoint is NVIDIA NIM, OpenRouter, or vLLM.
         """
-        return "openai" if self.openai_active else None
+        return "openai" if self.cloud_active else None
 
     @property
     def cloud_model(self) -> str | None:
         """Model tag for the active cloud provider, or None when inactive."""
-        return self.OPENAI_MODEL if self.openai_active else None
+        return self.CLOUD_MODEL if self.cloud_active else None
 
     def default_model_for(self, provider: str) -> str:
         """Default model tag when manual mode omits an explicit model."""
         provider = provider.strip().lower()
         if provider == "openai":
-            return self.OPENAI_MODEL
+            return self.CLOUD_MODEL
         return self.OLLAMA_MODEL
 
     @property
