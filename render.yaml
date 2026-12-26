@@ -1,6 +1,6 @@
 # ZYNKTRON — Render blueprint for the always-on cloud instance.
 #
-# One-time setup (README "Step 8 — Always-on cloud instance"):
+# One-time setup (README "Step 7B - Always-on cloud instance"):
 #   1. Push this repository to GitHub.
 #   2. Render dashboard -> New -> Blueprint -> select the repo (reads this file).
 #   3. When prompted, set CLOUD_API_KEY to your primary provider key (NVIDIA NIM
@@ -30,8 +30,9 @@ services:
         value: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning,qwen/qwen4-35b-a3b,nvidia/nemotron-3.5-super-vl-120b-a12b
       - key: CLOUD_ENABLED
         value: "true"
-      # Secondary cloud provider (Groq) for cross-provider fallback. Leave
-      # GROQ_ENABLED=false until GROQ_API_KEY is present and verified.
+      # Secondary cloud provider (Groq) for cross-provider fallback. Models are
+      # enabled explicitly; the provider stays inactive until GROQ_API_KEY is
+      # set in the Render dashboard (sync:false keeps it out of the repo).
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_BASE_URL
@@ -39,7 +40,7 @@ services:
       - key: GROQ_MODELS
         value: openai/gpt-oss-20b,openai/gpt-oss-120b
       - key: GROQ_ENABLED
-        value: "false"
+        value: "true"
       # Privacy: prompt text is not persisted (metadata-only history).
       - key: STORE_PROMPTS
         value: "false"

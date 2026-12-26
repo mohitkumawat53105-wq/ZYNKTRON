@@ -283,7 +283,7 @@ def get_system_info():
         default_classifier=settings.DEFAULT_CLASSIFIER,
         providers=providers,
         active_providers=settings.active_providers,
-        cloud_model=settings.CLOUD_MODEL,
+        cloud_model=settings.provider_default_model("openai"),
         cloud_base_url=settings.CLOUD_BASE_URL,
         cloud_configured=settings.cloud_available,
         cloud_enabled=settings.CLOUD_ENABLED,

@@ -349,6 +349,21 @@ class TestEnrichedApiContract:
         assert providers["groq"]["base_url"] == settings.provider_base_url("groq")
         assert data["active_providers"] == []
 
+    def test_system_info_cloud_model_reflects_effective_tiered_default(self, client):
+        with (
+            patch.object(settings, "CLOUD_MODELS", "fast/model, strong/model"),
+            patch.object(settings, "CLOUD_MODEL", "stale/legacy-model"),
+        ):
+            data = client.get("/system/info").json()
+            listed = client.get("/models").json()["models"]
+        assert data["cloud_model"] == "strong/model"
+        providers = {entry["provider"]: entry for entry in data["providers"]}
+        assert providers["openai"]["default_model"] == "strong/model"
+        assert [m["model"] for m in listed if m["provider"] == "openai"] == [
+            "fast/model",
+            "strong/model",
+        ]
+
     def test_system_info_distinct_fallback_flag_tracks_active_targets(self, client):
         assert client.get("/system/info").json()["distinct_fallback_configured"] is False
         with (

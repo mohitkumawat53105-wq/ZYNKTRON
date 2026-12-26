@@ -287,7 +287,7 @@ Two links, two behaviors — same app:
 1. Create a GitHub repo and push: `git remote add origin https://github.com/<you>/ZYNKTRON.git && git push -u origin main` (auth via `gh auth login` or a PAT).
 2. Render dashboard → **New → Blueprint** → select the repo. Render reads `render.yaml`.
 3. When prompted, paste `CLOUD_API_KEY` (an NVIDIA NIM `nvapi-…` key by default, or a key for whatever OpenAI-compatible endpoint you set in `render.yaml`), and optionally `GROQ_API_KEY`. Deploy (~5 min: builds the Docker image, including the UI).
-4. You get a permanent `https://zynktron-*.onrender.com` URL. The blueprint sets `CLOUD_ENABLED=true` with `CLOUD_BASE_URL` + `CLOUD_MODELS` (the three tiered NIM defaults) and leaves `GROQ_ENABLED=false` until you verify Groq access; set `GROQ_ENABLED=true` and check the Models page after adding `GROQ_API_KEY`.
+4. You get a permanent `https://zynktron-*.onrender.com` URL. The blueprint sets `CLOUD_ENABLED=true` with `CLOUD_BASE_URL` + `CLOUD_MODELS` (the three tiered NIM defaults) and sets `GROQ_ENABLED=true` with the Groq defaults. Groq stays inactive until you paste `GROQ_API_KEY` into the Render dashboard; after adding it, check `/models` (or the Models page) to confirm live availability.
 
 Notes for 7B:
 - The cloud instance is cloud-only by design: every target is a remote provider. There is no local model fallback to worry about.
@@ -390,11 +390,11 @@ Configuration is read from `.env` (git-ignored) with safe defaults:
 | `STORE_PROMPTS` | `false` | Prompt bodies in History. Keep off for shared deployments. |
 | `CLOUD_ENABLED` | `false` (compose) / `true` (Render blueprint) | Enables the primary provider (`openai`). |
 | `CLOUD_API_KEY` / `CLOUD_BASE_URL` / `CLOUD_MODELS` | *(empty)* / NVIDIA NIM / three tiered NIM defaults | Primary provider; any OpenAI-compatible endpoint works. Legacy `CLOUD_MODEL` / `OPENAI_*` aliases are accepted. |
-| `GROQ_API_KEY` / `GROQ_BASE_URL` / `GROQ_MODELS` / `GROQ_ENABLED` | *(empty)* / Groq / `openai/gpt-oss-20b,openai/gpt-oss-120b` / `false` | Optional second provider (`groq`) for cross-provider fallback. |
+| `GROQ_API_KEY` / `GROQ_BASE_URL` / `GROQ_MODELS` / `GROQ_ENABLED` | *(empty)* / Groq / `openai/gpt-oss-20b,openai/gpt-oss-120b` / `false` (`true` in Render blueprint) | Optional second provider (`groq`) for cross-provider fallback; inactive until a key is set. |
 | `WEB_PORT` | `8080` | Published UI port. |
 | `NGINX_TEMPLATE` | `http` | `http` or `tls` nginx profile. |
 
-**Render blueprint (`render.yaml`).** Render reads the blueprint on Blueprint deploy, builds the Docker image, and prompts for `CLOUD_API_KEY` plus optional `GROQ_API_KEY`. It configures the tiered `CLOUD_*` defaults with `CLOUD_ENABLED=true` and `GROQ_*` defaults with `GROQ_ENABLED=false`. Render's free tier sleeps when idle and has an ephemeral SQLite disk (history resets on redeploy). If your Render service was created before the multi-provider refactor, update its environment variables in the dashboard: replace any stale single `CLOUD_MODEL` (such as a retired NIM model) with `CLOUD_MODELS` or remove it, and add `GROQ_*` if you want the second provider.
+**Render blueprint (`render.yaml`).** Render reads the blueprint on Blueprint deploy, builds the Docker image, and prompts for `CLOUD_API_KEY` plus optional `GROQ_API_KEY`. It configures the tiered `CLOUD_*` defaults with `CLOUD_ENABLED=true` and the `GROQ_*` defaults with `GROQ_ENABLED=true` (Groq stays inactive until `GROQ_API_KEY` is supplied in the dashboard). Render's free tier sleeps when idle and has an ephemeral SQLite disk (history resets on redeploy). If your Render service was created before the multi-provider refactor, update its environment variables in the dashboard: replace any stale single `CLOUD_MODEL` (such as a retired NIM model) with `CLOUD_MODELS` or remove it, and add `GROQ_*` if you want the second provider.
 
 How the pieces fit together:
 
