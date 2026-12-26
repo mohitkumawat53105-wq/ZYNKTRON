@@ -61,7 +61,7 @@ export function ProviderBadge({ provider, model }: { provider: string; model?: s
       <span
         className={cn(
           'size-1.5 shrink-0 rounded-full',
-          provider === 'ollama' ? 'bg-sage' : provider === 'openai' ? 'bg-brand' : 'bg-foreground/40',
+          provider === 'openai' ? 'bg-brand' : provider === 'groq' ? 'bg-sand' : 'bg-foreground/40',
         )}
       />
       <span className="truncate">{model || provider}</span>

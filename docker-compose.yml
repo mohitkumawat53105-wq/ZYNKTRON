@@ -2,10 +2,10 @@
 #
 #   docker compose up --build              API + React UI behind nginx (HTTP)
 #   NGINX_TEMPLATE=tls docker compose up    TLS profile — certs required
-#   docker compose --profile ollama up      also start a bundled Ollama
 #
-# Secrets are read from .env (git-ignored): API_AUTH_TOKEN, CLOUD_API_KEY.
-# The browser never receives API_AUTH_TOKEN — nginx injects it at the edge.
+# Secrets are read from .env (git-ignored): API_AUTH_TOKEN, CLOUD_API_KEY,
+# GROQ_API_KEY. The browser never receives API_AUTH_TOKEN — nginx injects it
+# at the edge.
 
 name: zynktron
 
@@ -26,19 +26,20 @@ services:
       # Secrets and deployment config — defaults keep the deployment closed
       # and privacy-preserving when .env omits them.
       API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
-      # NVIDIA NIM is the default cloud target; any OpenAI-compatible
-      # endpoint works through the same contract.
+      # Primary cloud provider (NVIDIA NIM by default; any OpenAI-compatible
+      # endpoint works through the same contract).
       CLOUD_API_KEY: ${CLOUD_API_KEY:-${OPENAI_API_KEY:-}}
       CLOUD_BASE_URL: ${CLOUD_BASE_URL:-${OPENAI_BASE_URL:-https://integrate.api.nvidia.com/v1}}
-      CLOUD_MODEL: ${CLOUD_MODEL:-${OPENAI_MODEL:-nvidia/nemotron-3-ultra-550b-a55b}}
+      CLOUD_MODELS: ${CLOUD_MODELS:-nvidia/nemotron-3-nano-omni-30b-a3b-reasoning,qwen/qwen4-35b-a3b,nvidia/nemotron-3.5-super-vl-120b-a12b}
+      CLOUD_MODEL: ${CLOUD_MODEL:-${OPENAI_MODEL:-}}
       CLOUD_ENABLED: ${CLOUD_ENABLED:-${OPENAI_ENABLED:-false}}
+      # Secondary cloud provider (Groq) for cross-provider fallback.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      GROQ_MODELS: ${GROQ_MODELS:-openai/gpt-oss-20b,openai/gpt-oss-120b}
+      GROQ_ENABLED: ${GROQ_ENABLED:-false}
       STORE_PROMPTS: ${STORE_PROMPTS:-false}
       # Provider/runtime tuning, inherited from .env when present.
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
-      OLLAMA_CODING_MODEL: ${OLLAMA_CODING_MODEL:-qwen3.5:4b}
-      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}
-      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-10m}
       REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-120}
       DEFAULT_CLASSIFIER: ${DEFAULT_CLASSIFIER:-rule_based}
       # Fixed container paths (see Dockerfile).
@@ -51,10 +52,6 @@ services:
       # Named volume: seeded with data/evaluation/ from the image on first
       # run, then persists the SQLite history across container updates.
       - zynktron-data:/srv/zynktron/data
-    extra_hosts:
-      # Reach an Ollama running on the host (Linux; Docker Desktop on
-      # Windows/macOS provides this name natively).
-      - "host.docker.internal:host-gateway"
 
   web:
     build:
@@ -76,16 +73,5 @@ services:
       - ./deploy/nginx/${NGINX_TEMPLATE:-http}:/etc/nginx/templates:ro
       - ./deploy/nginx/tls/certs:/etc/nginx/certs:ro
 
-  # Optional bundled Ollama instead of one on the host:
-  #   docker compose --profile ollama up --build
-  # and set OLLAMA_BASE_URL=http://ollama:11434 in .env.
-  ollama:
-    image: ollama/ollama:latest
-    profiles: ["ollama"]
-    restart: unless-stopped
-    volumes:
-      - ollama-models:/root/.ollama
-
 volumes:
   zynktron-data:
-  ollama-models:

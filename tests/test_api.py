@@ -4,13 +4,32 @@ Integration tests for FastAPI endpoints.
 
 from __future__ import annotations
 
+from contextlib import ExitStack, contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.config import settings
 from app.main import UI_AVAILABLE
+from app.router.decision_engine import _AvailabilityCache
 from app.schemas import ProviderResponse
 from app.services.orchestrator import ModelDiscoveryResult
+
+
+@contextmanager
+def _active_cloud(*, openai: bool = True, groq: bool = False):
+    """Activate fake server-side cloud providers and skip live probes."""
+    with ExitStack() as stack:
+        stack.enter_context(
+            patch.object(_AvailabilityCache, "_probe", staticmethod(lambda profile: True))
+        )
+        if openai:
+            stack.enter_context(patch.object(settings, "CLOUD_ENABLED", True))
+            stack.enter_context(patch.object(settings, "CLOUD_API_KEY", "nvapi-test-key"))
+        if groq:
+            stack.enter_context(patch.object(settings, "GROQ_ENABLED", True))
+            stack.enter_context(patch.object(settings, "GROQ_API_KEY", "gsk-test-key"))
+        yield
 
 
 class TestHealthEndpoint:
@@ -26,7 +45,12 @@ class TestModelsEndpoint:
         assert response.status_code == 200
         data = response.json()
         assert "models" in data
-        assert len(data["models"]) >= 1
+        assert len(data["models"]) == 5  # 3 NIM defaults + 2 Groq defaults
+        providers = {model["provider"] for model in data["models"]}
+        assert providers == {"openai", "groq"}
+        assert all(model["kind"] == "cloud" for model in data["models"])
+        assert all(model["available"] is False for model in data["models"])
+        assert all(model["verification"] == "not_configured" for model in data["models"])
 
     def test_model_discovery_requires_a_key(self, client):
         response = client.post("/models/discover")
@@ -38,9 +62,9 @@ class TestModelsEndpoint:
     ):
         mock_discover.return_value = ModelDiscoveryResult(
             models=[
-                {"id": "z-ai/glm-5.3-flash", "owned_by": "z-ai", "created": 1},
+                {"id": "qwen/qwen4-35b-a3b", "owned_by": "qwen", "created": 1},
                 {
-                    "id": "nvidia/nemotron-3-ultra-550b-a55b",
+                    "id": "nvidia/nemotron-3.5-super-vl-120b-a12b",
                     "owned_by": "nvidia",
                     "created": 2,
                 },
@@ -54,15 +78,47 @@ class TestModelsEndpoint:
         )
         assert response.status_code == 200
         data = response.json()
+        assert data["provider"] == "openai"
+        assert data["base_url"] == settings.provider_base_url("openai")
         assert data["count"] == 2
         assert [model["id"] for model in data["models"]] == [
-            "z-ai/glm-5.3-flash",
-            "nvidia/nemotron-3-ultra-550b-a55b",
+            "qwen/qwen4-35b-a3b",
+            "nvidia/nemotron-3.5-super-vl-120b-a12b",
         ]
         assert data["validated"] is True
         assert "one-token" in data["validation_detail"]
         assert key not in str(data)
-        mock_discover.assert_called_once_with(key)
+        mock_discover.assert_called_once_with(key, provider="openai")
+
+    @patch("app.api.routes.orchestrator.discover_models")
+    def test_model_discovery_supports_groq_provider(self, mock_discover, client):
+        mock_discover.return_value = ModelDiscoveryResult(
+            models=[{"id": "openai/gpt-oss-20b", "owned_by": "openai", "created": 1}],
+            validated=True,
+            detail="Key verified with a one-token test request to 'openai/gpt-oss-20b'.",
+        )
+        key = "gsk-user-supplied-key"
+        response = client.post(
+            "/models/discover?provider=groq",
+            headers={"X-Provider-API-Key": key},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["provider"] == "groq"
+        assert data["base_url"] == settings.provider_base_url("groq")
+        assert [model["id"] for model in data["models"]] == ["openai/gpt-oss-20b"]
+        assert key not in str(data)
+        mock_discover.assert_called_once_with(key, provider="groq")
+
+    @patch("app.api.routes.orchestrator.discover_models")
+    def test_model_discovery_rejects_unsupported_provider(self, mock_discover, client):
+        response = client.post(
+            "/models/discover?provider=ollama",
+            headers={"X-Provider-API-Key": "some-key"},
+        )
+        assert response.status_code == 400
+        assert "Unsupported provider" in response.json()["detail"]
+        mock_discover.assert_not_called()
 
     @patch("app.api.routes.orchestrator.discover_models")
     def test_model_discovery_rejects_invalid_key(self, mock_discover, client):
@@ -84,25 +140,34 @@ class TestRouteEndpoint:
         response = client.post("/route", json={"prompt": ""})
         assert response.status_code == 422
 
+    def test_route_auto_without_active_targets_returns_400(self, client):
+        response = client.post(
+            "/route",
+            json={"prompt": "Summarize this in one sentence.", "mode": "auto"},
+        )
+        assert response.status_code == 400
+        assert "No active cloud model targets" in response.json()["detail"]
+
     @patch("app.router.fallback.get_provider")
     def test_route_auto_generation_success(self, mock_get_provider, client):
         mock_provider = MagicMock()
         mock_provider.generate.return_value = ProviderResponse(
             text="def fib(n): return n if n <= 1 else fib(n-1) + fib(n-2)",
-            provider="ollama",
-            model="qwen3.5:4b",
+            provider="openai",
+            model="qwen/qwen4-35b-a3b",
             input_tokens=15,
             output_tokens=30,
         )
         mock_get_provider.return_value = mock_provider
 
-        response = client.post(
-            "/route",
-            json={
-                "prompt": "Write a python function to compute fibonacci numbers.",
-                "mode": "auto",
-            },
-        )
+        with _active_cloud():
+            response = client.post(
+                "/route",
+                json={
+                    "prompt": "Write a python function to compute fibonacci numbers.",
+                    "mode": "auto",
+                },
+            )
         assert response.status_code == 200
         data = response.json()
         assert data["category"] == "coding"
@@ -110,6 +175,7 @@ class TestRouteEndpoint:
         assert data["status"] == "success"
         assert "fib" in data["response_text"]
         assert data["fallback_used"] is False
+        assert data["selected_provider"] in ("openai", "groq")
         assert "latency_ms" in data
 
     @patch("app.router.fallback.get_provider")
@@ -117,7 +183,7 @@ class TestRouteEndpoint:
         mock_provider = MagicMock()
         mock_provider.generate.return_value = ProviderResponse(
             text="Manual response text",
-            provider="ollama",
+            provider="openai",
             model="custom-manual-model",
         )
         mock_get_provider.return_value = mock_provider
@@ -127,22 +193,39 @@ class TestRouteEndpoint:
             json={
                 "prompt": "Hello world",
                 "mode": "manual",
-                "provider": "ollama",
+                "provider": "openai",
                 "model": "custom-manual-model",
             },
         )
         assert response.status_code == 200
         data = response.json()
         assert data["routing_mode"] == "manual"
+        assert data["selected_provider"] == "openai"
         assert data["selected_model"] == "custom-manual-model"
+        assert mock_get_provider.call_args.args[0] == "openai"
+
+    def test_route_manual_unsupported_provider_returns_400(self, client):
+        response = client.post(
+            "/route",
+            json={
+                "prompt": "Hello world",
+                "mode": "manual",
+                "provider": "ollama",
+                "model": "qwen3.5:4b",
+            },
+        )
+        assert response.status_code == 400
+        assert "Unsupported provider" in response.json()["detail"]
 
     @patch("app.router.fallback.get_provider")
-    def test_route_forwards_bring_your_own_key(self, mock_get_provider, client):
+    def test_route_forwards_bring_your_own_key_default_openai(
+        self, mock_get_provider, client
+    ):
         mock_provider = MagicMock()
         mock_provider.generate.return_value = ProviderResponse(
             text="BYOK response",
             provider="openai",
-            model="nvidia/nemotron-3-ultra-550b-a55b",
+            model="qwen/qwen4-35b-a3b",
         )
         mock_get_provider.return_value = mock_provider
         key = "nvapi-user-supplied-key"
@@ -154,7 +237,7 @@ class TestRouteEndpoint:
                 "prompt": "Hello from a BYOK request",
                 "mode": "manual",
                 "provider": "openai",
-                "model": "nvidia/nemotron-3-ultra-550b-a55b",
+                "model": "qwen/qwen4-35b-a3b",
                 "allow_fallback": False,
             },
         )
@@ -164,15 +247,61 @@ class TestRouteEndpoint:
         assert key not in str(data)
         assert mock_get_provider.call_args.kwargs["api_key"] == key
 
+    @patch("app.router.fallback.get_provider")
+    def test_route_byok_groq_provider_header_is_forwarded(
+        self, mock_get_provider, client
+    ):
+        mock_provider = MagicMock()
+        mock_provider.generate.return_value = ProviderResponse(
+            text="Groq BYOK response",
+            provider="groq",
+            model="openai/gpt-oss-20b",
+        )
+        mock_get_provider.return_value = mock_provider
+        key = "gsk-user-supplied-key"
+
+        response = client.post(
+            "/route",
+            headers={
+                "X-Provider-API-Key": key,
+                "X-Provider-Name": "groq",
+            },
+            json={
+                "prompt": "Hello from a Groq BYOK request",
+                "mode": "manual",
+                "provider": "groq",
+                "model": "openai/gpt-oss-20b",
+                "allow_fallback": False,
+            },
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "success"
+        assert mock_get_provider.call_args.args[0] == "groq"
+        assert mock_get_provider.call_args.kwargs["api_key"] == key
+
+    @patch("app.router.fallback.get_provider")
+    def test_route_byok_invalid_provider_header_returns_400(
+        self, mock_get_provider, client
+    ):
+        response = client.post(
+            "/route",
+            headers={
+                "X-Provider-API-Key": "some-key",
+                "X-Provider-Name": "ollama",
+            },
+            json={"prompt": "Hello", "mode": "auto", "allow_fallback": False},
+        )
+        assert response.status_code == 400
+        assert "Unsupported provider" in response.json()["detail"]
+        mock_get_provider.assert_not_called()
+
 
 class TestHistoryAndAnalytics:
     def test_history_and_analytics_flow(self, client):
-        # Fetch history
         hist_res = client.get("/history?limit=10")
         assert hist_res.status_code == 200
         assert "records" in hist_res.json()
 
-        # Fetch analytics
         analytics_res = client.get("/analytics")
         assert analytics_res.status_code == 200
         assert "total_requests" in analytics_res.json()
@@ -184,19 +313,53 @@ class TestEnrichedApiContract:
         assert data["checked_at"]
         assert data["models"]
         for model in data["models"]:
-            assert {"kind", "configured", "enabled", "reachable", "verification", "detail"} <= set(model)
-            assert model["kind"] in ("local", "cloud")
+            assert {
+                "kind",
+                "configured",
+                "enabled",
+                "reachable",
+                "verification",
+                "tier",
+                "is_default",
+                "detail",
+            } <= set(model)
+            assert model["kind"] == "cloud"
+            assert model["tier"] in ("fast", "balanced", "strong")
 
     def test_system_info_never_exposes_secrets(self, client):
-        response = client.get("/system/info")
+        with (
+            patch.object(settings, "CLOUD_API_KEY", "nvapi-super-secret-value"),
+            patch.object(settings, "GROQ_API_KEY", "gsk-super-secret-value"),
+        ):
+            response = client.get("/system/info")
         assert response.status_code == 200
         data = response.json()
         assert data["version"]
         assert "cloud_configured" in data
         assert "cloud_provider" in data
         assert "store_prompts" in data
+        assert "ollama" not in str(data).lower()
         assert "gemini" not in str(data).lower()
-        assert "api_key" not in str(data).lower()
+        assert "nvapi-super-secret-value" not in str(data)
+        assert "gsk-super-secret-value" not in str(data)
+        providers = {entry["provider"]: entry for entry in data["providers"]}
+        assert set(providers) == {"openai", "groq"}
+        assert providers["openai"]["credential_env"] == "CLOUD_API_KEY"
+        assert providers["groq"]["credential_env"] == "GROQ_API_KEY"
+        assert providers["groq"]["base_url"] == settings.provider_base_url("groq")
+        assert data["active_providers"] == []
+
+    def test_system_info_distinct_fallback_flag_tracks_active_targets(self, client):
+        assert client.get("/system/info").json()["distinct_fallback_configured"] is False
+        with (
+            patch.object(settings, "CLOUD_ENABLED", True),
+            patch.object(settings, "CLOUD_API_KEY", "nvapi-test-key"),
+        ):
+            data = client.get("/system/info").json()
+        # A single active provider already ships 3 distinct tiered models.
+        assert data["active_providers"] == ["openai"]
+        assert data["distinct_fallback_configured"] is True
+        assert data["cloud_active"] is True
 
     def test_experiments_returns_real_reports(self, client):
         response = client.get("/experiments")
@@ -212,17 +375,18 @@ class TestEnrichedApiContract:
         from app.providers import ProviderUnavailable
 
         mock_provider = MagicMock()
-        mock_provider.generate.side_effect = ProviderUnavailable("Ollama is offline")
+        mock_provider.generate.side_effect = ProviderUnavailable("Cloud is offline")
         mock_get_provider.return_value = mock_provider
 
-        response = client.post(
-            "/route",
-            json={
-                "prompt": "A short general question for a failure probe.",
-                "mode": "auto",
-                "allow_fallback": False,
-            },
-        )
+        with _active_cloud():
+            response = client.post(
+                "/route",
+                json={
+                    "prompt": "A short general question for a failure probe.",
+                    "mode": "auto",
+                    "allow_fallback": False,
+                },
+            )
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "failure"
@@ -234,25 +398,26 @@ class TestEnrichedApiContract:
         mock_provider = MagicMock()
         mock_provider.generate.return_value = ProviderResponse(
             text="Option echo",
-            provider="ollama",
-            model="qwen3.5:4b",
+            provider="openai",
+            model="qwen/qwen4-35b-a3b",
             input_tokens=3,
             output_tokens=4,
         )
         mock_get_provider.return_value = mock_provider
 
-        response = client.post(
-            "/route",
-            json={
-                "prompt": "Explain a binary tree in one sentence.",
-                "mode": "auto",
-                "allow_fallback": False,
-                "system_prompt": "Be concise.",
-                "temperature": 0.7,
-                "max_tokens": 256,
-                "top_p": 0.8,
-            },
-        )
+        with _active_cloud():
+            response = client.post(
+                "/route",
+                json={
+                    "prompt": "Explain a binary tree in one sentence.",
+                    "mode": "auto",
+                    "allow_fallback": False,
+                    "system_prompt": "Be concise.",
+                    "temperature": 0.7,
+                    "max_tokens": 256,
+                    "top_p": 0.8,
+                },
+            )
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "success"
@@ -270,20 +435,21 @@ class TestEnrichedApiContract:
         mock_provider = MagicMock()
         mock_provider.generate.return_value = ProviderResponse(
             text="Stored prompt response",
-            provider="ollama",
-            model="qwen3.5:4b",
+            provider="openai",
+            model="qwen/qwen4-35b-a3b",
         )
         mock_get_provider.return_value = mock_provider
 
         unique = "searchable-prompt-marker-42"
-        route_response = client.post(
-            "/route",
-            json={
-                "prompt": f"Summarize this {unique} in one sentence.",
-                "mode": "auto",
-                "allow_fallback": False,
-            },
-        )
+        with _active_cloud():
+            route_response = client.post(
+                "/route",
+                json={
+                    "prompt": f"Summarize this {unique} in one sentence.",
+                    "mode": "auto",
+                    "allow_fallback": False,
+                },
+            )
         assert route_response.status_code == 200
 
         history = client.get(f"/history?search={unique}")
@@ -350,4 +516,3 @@ class TestUiShellServing:
         for response in (shell, api):
             assert "accept" in response.headers["vary"].lower()
             assert response.headers["cache-control"] == "no-store"
-

@@ -90,12 +90,14 @@ export function titleCase(value: string | null | undefined): string {
   return value.replace(/[_-]/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
-/** Human label for a provider id. The wire id stays "openai" because the
- * endpoint speaks the OpenAI protocol, but the UI names the cloud contract
- * generically so any compatible provider can be configured. */
+/** Human label for a stored provider id. "openai" is the historical wire id
+ * for the primary OpenAI-compatible cloud provider ("openai" is kept so old
+ * history and tests stay valid); "groq" names the optional second provider. */
 export function providerLabel(provider: string | null | undefined): string {
   if (!provider) return '—'
-  if (provider.toLowerCase() === 'openai') return 'Cloud'
+  const normalized = provider.toLowerCase()
+  if (normalized === 'openai') return 'Cloud'
+  if (normalized === 'groq') return 'Groq'
   return titleCase(provider)
 }
 
@@ -111,7 +113,7 @@ export function cloudEndpointLabel(baseUrl: string | null | undefined): string {
     if (host === 'api.deepseek.com') return 'DeepSeek'
     if (host.includes('together.xyz')) return 'Together'
     if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) {
-      return 'Local OpenAI-compatible'
+      return 'Self-hosted endpoint'
     }
   } catch {
     // Fall through to the generic label for malformed URLs.

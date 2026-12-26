@@ -26,10 +26,10 @@ class TestDatabaseRepository:
             "category": "coding",
             "classifier_version": "rule_v1",
             "routing_mode": "auto",
-            "selected_provider": "ollama",
-            "selected_model": "qwen3.5:4b",
-            "final_provider": "ollama",
-            "final_model": "qwen3.5:4b",
+            "selected_provider": "openai",
+            "selected_model": "qwen/qwen4-35b-a3b",
+            "final_provider": "openai",
+            "final_model": "qwen/qwen4-35b-a3b",
             "routing_reason": "Preferred for code",
             "latency_ms": 1500.5,
             "status": "success",
@@ -44,11 +44,12 @@ class TestDatabaseRepository:
         assert len(history) == 1
         assert history[0].id == "req-1"
         assert history[0].category == "coding"
+        assert history[0].final_model == "qwen/qwen4-35b-a3b"
         assert history[0].status == "success"
         assert history[0].fallback_used is False
 
     def test_analytics_calculation(self, test_db):
-        # Insert 3 records: 2 success, 1 failure with fallback
+        # Insert 3 records: 2 success (one fallback), 1 failure.
         records = [
             {
                 "id": "1",
@@ -56,10 +57,10 @@ class TestDatabaseRepository:
                 "category": "coding",
                 "classifier_version": "rule_v1",
                 "routing_mode": "auto",
-                "selected_provider": "ollama",
-                "selected_model": "qwen3.5:4b",
-                "final_provider": "ollama",
-                "final_model": "qwen3.5:4b",
+                "selected_provider": "openai",
+                "selected_model": "qwen/qwen4-35b-a3b",
+                "final_provider": "openai",
+                "final_model": "qwen/qwen4-35b-a3b",
                 "routing_reason": "code rule",
                 "latency_ms": 1000.0,
                 "status": "success",
@@ -71,11 +72,11 @@ class TestDatabaseRepository:
                 "category": "math",
                 "classifier_version": "rule_v1",
                 "routing_mode": "auto",
-                "selected_provider": "openai",
-                "selected_model": "z-ai/glm-5.3-flash",
-                "final_provider": "ollama",
-                "final_model": "qwen3.5:4b",
-                "routing_reason": "fallback to local",
+                "selected_provider": "groq",
+                "selected_model": "openai/gpt-oss-120b",
+                "final_provider": "openai",
+                "final_model": "qwen/qwen4-35b-a3b",
+                "routing_reason": "cross-provider fallback",
                 "latency_ms": 2000.0,
                 "status": "success",
                 "fallback_used": True,
@@ -86,10 +87,10 @@ class TestDatabaseRepository:
                 "category": "general",
                 "classifier_version": "rule_v1",
                 "routing_mode": "manual",
-                "selected_provider": "openai",
-                "selected_model": "z-ai/glm-5.3-flash",
-                "final_provider": "openai",
-                "final_model": "z-ai/glm-5.3-flash",
+                "selected_provider": "groq",
+                "selected_model": "openai/gpt-oss-20b",
+                "final_provider": "groq",
+                "final_model": "openai/gpt-oss-20b",
                 "routing_reason": "manual selection",
                 "latency_ms": 500.0,
                 "status": "failure",
@@ -114,3 +115,5 @@ class TestDatabaseRepository:
         assert analytics.requests_by_category["general"] == 1
         assert analytics.auto_vs_manual["auto"] == 2
         assert analytics.auto_vs_manual["manual"] == 1
+        assert analytics.requests_by_provider["openai"] == 2
+        assert analytics.requests_by_provider["groq"] == 1

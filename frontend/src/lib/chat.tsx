@@ -127,9 +127,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const runRequest = useCallback(
     async (threadId: string, assistantId: string, prompt: string) => {
       const request = buildRequest(prompt, stateRef.current.settings)
-      const apiKey = byok.apiKey
       try {
-        const response = await routePrompt(request, apiKey)
+        const response = await routePrompt(request, byok.apiKey, byok.provider ?? 'openai')
         dispatch({ type: 'send-success', threadId, assistantId, response })
         if (response.status === 'success') {
           toast.success(`Answered by ${response.final_model} in ${formatMs(response.latency_ms)}`)
@@ -142,7 +141,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         toast.error(message.slice(0, 140))
       }
     },
-    [byok.apiKey],
+    [byok.apiKey, byok.provider],
   )
 
   const sendPrompt = useCallback(

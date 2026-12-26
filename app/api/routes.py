@@ -22,6 +22,7 @@ from app.schemas import (
     HealthResponse,
     HistoryResponse,
     ModelsResponse,
+    ProviderInfo,
     ProviderModelsResponse,
     RouteRequest,
     RouteResponse,
@@ -58,21 +59,26 @@ def list_models():
 
 @router.post("/models/discover", response_model=ProviderModelsResponse)
 def discover_models(
+    provider: str = Query(
+        default="openai",
+        max_length=32,
+        description="Provider id whose catalog to read: 'openai' (primary cloud) or 'groq'.",
+    ),
     x_provider_api_key: str | None = Header(
         default=None,
         alias="X-Provider-API-Key",
-        description="Caller-supplied cloud API key (any OpenAI-compatible provider). Never stored.",
+        description="Caller-supplied cloud API key (OpenAI-compatible provider). Never stored.",
     ),
 ):
     """
-    Read the provider's model catalog with a caller-supplied API key.
+    Read one provider's model catalog with a caller-supplied API key.
 
-    The key is forwarded as a bearer token to the configured OpenAI-compatible
-    endpoint for one GET /models call and one minimal chat probe. The probe is
-    required because some providers expose their catalog anonymously, so the
-    listing alone cannot prove the key is valid. The key is never written to
-    disk, the database, logs, or the response. Browser clients should keep it
-    in memory.
+    The key is forwarded as a bearer token to the selected provider's
+    OpenAI-compatible endpoint for one GET /models call and one minimal chat
+    probe. The probe is required because some providers expose their catalog
+    anonymously, so the listing alone cannot prove the key is valid. The key
+    is never written to disk, the database, logs, or the response. Browser
+    clients should keep it in memory.
     """
     api_key = (x_provider_api_key or "").strip()
     if not api_key or len(api_key) > 512:
@@ -80,9 +86,13 @@ def discover_models(
             status_code=400,
             detail="Provide a non-empty provider API key (max 512 characters).",
         )
+    try:
+        provider_name = settings.normalize_provider(provider)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     try:
-        result = orchestrator.discover_models(api_key)
+        result = orchestrator.discover_models(api_key, provider=provider_name)
     except ProviderAuthenticationError as exc:
         raise HTTPException(
             status_code=401,
@@ -95,8 +105,8 @@ def discover_models(
         ) from exc
 
     return ProviderModelsResponse(
-        provider="openai",
-        base_url=settings.CLOUD_BASE_URL,
+        provider=provider_name,
+        base_url=settings.provider_base_url(provider_name),
         count=len(result.models),
         models=[DiscoveredModel(**entry) for entry in result.models],
         validated=result.validated,
@@ -121,8 +131,16 @@ def route_request(
         default=None,
         alias="X-Provider-API-Key",
         description=(
-            "Optional caller-supplied cloud API key (any OpenAI-compatible "
-            "provider) for this request only. Never stored."
+            "Optional caller-supplied cloud API key for this request only. "
+            "The key is sent only to the provider named by X-Provider-Name. Never stored."
+        ),
+    ),
+    x_provider_name: str | None = Header(
+        default=None,
+        alias="X-Provider-Name",
+        description=(
+            "Provider that owns X-Provider-API-Key: 'openai' (default, primary "
+            "cloud endpoint) or 'groq'. Ignored when no key is supplied."
         ),
     ),
 ):
@@ -139,8 +157,20 @@ def route_request(
             status_code=400,
             detail="Provider API key must be 512 characters or fewer.",
         )
+    byok_provider: str | None = None
+    if provider_api_key:
+        try:
+            byok_provider = settings.normalize_provider(
+                (x_provider_name or "openai").strip() or "openai"
+            )
+        except ValueError as val_err:
+            raise HTTPException(status_code=400, detail=str(val_err))
     try:
-        return orchestrator.process(request, provider_api_key=provider_api_key)
+        return orchestrator.process(
+            request,
+            provider_api_key=provider_api_key,
+            byok_provider=byok_provider,
+        )
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))
     except Exception:
@@ -220,11 +250,30 @@ def get_experiments():
 @router.get("/system/info", response_model=SystemInfoResponse)
 def get_system_info():
     """Expose safe runtime configuration for the dashboard. Never returns secrets."""
-    coding_model = settings.OLLAMA_CODING_MODEL
-    distinct_fallback = bool(
-        settings.cloud_active
-        or (coding_model and coding_model != settings.OLLAMA_MODEL)
-    )
+    providers = [
+        ProviderInfo(
+            provider=name,
+            base_url=settings.provider_base_url(name),
+            configured=settings.provider_configured(name),
+            enabled=settings.provider_enabled(name),
+            active=settings.provider_active(name),
+            models=settings.provider_models(name),
+            default_model=settings.provider_default_model(name) or None,
+            credential_env=settings.provider_credential_env(name),
+            enabled_env=settings.provider_enabled_env(name),
+            models_env=settings.provider_models_env(name),
+        )
+        for name in settings.provider_names
+    ]
+    # Distinct fallback needs at least two active routing targets. With tiered
+    # model lists a single provider can already supply two distinct targets.
+    active_targets = [
+        (name, model)
+        for name in settings.provider_names
+        if settings.provider_active(name)
+        for model in settings.provider_models(name)
+    ]
+    distinct_fallback = len(active_targets) >= 2
     return SystemInfoResponse(
         version=__version__,
         api_host=settings.API_HOST,
@@ -232,11 +281,8 @@ def get_system_info():
         request_timeout_seconds=settings.REQUEST_TIMEOUT_SECONDS,
         max_prompt_length=settings.MAX_PROMPT_LENGTH,
         default_classifier=settings.DEFAULT_CLASSIFIER,
-        ollama_model=settings.OLLAMA_MODEL,
-        ollama_coding_model=settings.OLLAMA_CODING_MODEL,
-        ollama_base_url=settings.OLLAMA_BASE_URL,
-        ollama_num_ctx=settings.OLLAMA_NUM_CTX,
-        ollama_think=settings.OLLAMA_THINK,
+        providers=providers,
+        active_providers=settings.active_providers,
         cloud_model=settings.CLOUD_MODEL,
         cloud_base_url=settings.CLOUD_BASE_URL,
         cloud_configured=settings.cloud_available,

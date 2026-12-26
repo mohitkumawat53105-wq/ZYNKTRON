@@ -2,13 +2,14 @@
 Intelligent model-selection engine (multi-dimensional decision engine).
 
 Replaces the fixed category -> model table for automatic routing. The
-engine scores every configured target on five factors the rubric asks for:
+engine scores every active cloud target on five factors the rubric asks for:
 
     1. Model capability   per-category strength prior (model_registry)
     2. API cost           list-price cost of THIS request (tokens x price)
     3. Response latency   measured medians from the request log, falling
                           back to documented priors when no data exists
-    4. Model availability live reachability probes, cached for a short TTL
+    4. Model availability live reachability probes (one-token chat probe),
+                          cached for a short TTL and run in parallel
     5. Expected quality   capability weighted by required accuracy and
                           classification confidence
 
@@ -21,8 +22,8 @@ Design rules:
       requests, quality dominates high-complexity ones.
     * Low-confidence classifications escalate to the strongest target
       (confidence-based fallback) instead of trusting a coin flip.
-    * Local targets get a configurable bonus on low-complexity requests so
-      easy traffic stays on hardware you own.
+    * Cloud-only deployment: targets come from explicitly enabled providers
+      (or from the provider that owns a request's BYOK key).
 
 Every decision returns a human-readable reason string with the scores that
 produced it — the dashboard shows exactly why a model was chosen.
@@ -32,10 +33,11 @@ from __future__ import annotations
 
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from app.config import settings
-from app.providers import OllamaProvider, OpenAIProvider
+from app.providers import get_provider
 from app.router.model_registry import (
     COST_REFERENCE_USD,
     ModelProfile,
@@ -55,14 +57,12 @@ _WEIGHTS = {
     "high": (0.75, 0.15, 0.10),
 }
 
-# Bonus for local targets on low-complexity requests (privacy / offline /
-# no-quota value). Controlled by LOCAL_PREFERENCE_LOW_COMPLEXITY.
-_LOCAL_LOW_COMPLEXITY_BONUS = 0.15
-
-# Measured-median -> latency score bands (seconds).
+# Measured-median -> latency score bands (milliseconds).
 _FAST_MS = 4_000.0
 _MEDIUM_MS = 8_000.0
 _PRIOR_LATENCY_SCORE = {"fast": 0.90, "medium": 0.60, "slow": 0.35}
+
+_MAX_PROBE_WORKERS = 8
 
 
 @dataclass(frozen=True)
@@ -84,29 +84,55 @@ class _AvailabilityCache:
         self._lock = threading.Lock()
         self._entries: dict[str, tuple[float, bool]] = {}
 
-    def available(self, profile: ModelProfile) -> bool:
-        key = profile.key
-        now = time.monotonic()
+    def _fresh(self, key: str, now: float) -> bool | None:
         with self._lock:
             hit = self._entries.get(key)
             if hit and now - hit[0] < self._ttl:
                 return hit[1]
-        result = self._probe(profile)
-        with self._lock:
-            self._entries[key] = (time.monotonic(), result)
-        return result
+        return None
+
+    def available(self, profile: ModelProfile) -> bool:
+        return self.available_many([profile])[profile.key]
+
+    def available_many(self, profiles: list[ModelProfile]) -> dict[str, bool]:
+        """Probe cache misses in parallel, then store and return all results."""
+        now = time.monotonic()
+        results: dict[str, bool] = {}
+        missing: list[ModelProfile] = []
+        seen: set[str] = set()
+        for profile in profiles:
+            if profile.key in seen:
+                continue
+            seen.add(profile.key)
+            cached = self._fresh(profile.key, now)
+            if cached is not None:
+                results[profile.key] = cached
+            else:
+                missing.append(profile)
+
+        if missing:
+            if len(missing) == 1:
+                probed = [self._probe(missing[0])]
+            else:
+                workers = min(_MAX_PROBE_WORKERS, len(missing))
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    probed = list(pool.map(self._probe, missing))
+            timestamp = time.monotonic()
+            with self._lock:
+                for profile, ok in zip(missing, probed):
+                    self._entries[profile.key] = (timestamp, bool(ok))
+                    results[profile.key] = bool(ok)
+
+        return results
 
     @staticmethod
     def _probe(profile: ModelProfile) -> bool:
         try:
-            if profile.provider == "ollama":
-                return OllamaProvider(model=profile.model).is_model_available(profile.model)
-            if profile.provider == "openai":
-                ok, _ = OpenAIProvider(model=profile.model).check_model_access()
-                return ok
+            provider = get_provider(profile.provider, profile.model)
+            ok, _ = provider.check_model_access()
+            return ok
         except Exception:
             return False
-        return False
 
 
 class DecisionEngine:
@@ -118,6 +144,8 @@ class DecisionEngine:
         self._availability = _AvailabilityCache(settings.AVAILABILITY_CACHE_SECONDS)
         self._latency_lock = threading.Lock()
         self._latency_cache: tuple[float, dict[str, float]] = (0.0, {})
+        # Kept for introspection/compatibility; decide() rebuilds dynamically
+        # so configuration changes (and BYOK provider scope) are respected.
         self.profiles: list[ModelProfile] = build_registry()
 
     # ── Measured latency priors (from the request log) ──────
@@ -173,7 +201,6 @@ class DecisionEngine:
         profile: ModelProfile,
         *,
         category,
-        dimensions: PromptDimensions,
         weights: tuple[float, float, float],
         input_tokens: int,
         output_tokens: int,
@@ -186,12 +213,6 @@ class DecisionEngine:
             profile.latency_prior, 0.5
         )
         total = w_q * quality + w_c * cost + w_l * latency
-        if (
-            profile.kind == "local"
-            and dimensions.complexity == "low"
-            and settings.LOCAL_PREFERENCE_LOW_COMPLEXITY
-        ):
-            total += _LOCAL_LOW_COMPLEXITY_BONUS
         return total, {"quality": quality, "cost": cost, "latency": latency}
 
     # ── Public API ──────────────────────────────────────────
@@ -206,13 +227,21 @@ class DecisionEngine:
         manual_model: str | None = None,
         estimated_input_tokens: int = 128,
         max_tokens: int | None = None,
+        byok_provider: str | None = None,
     ) -> EngineDecision:
         """
         Choose the primary target (and reserved retry targets) for a request.
+
+        ``byok_provider`` scopes automatic routing to the provider that owns a
+        per-request BYOK key (and makes that provider's configured models
+        eligible even when server-side routing for it is disabled).
         """
         token_budget = max_tokens if max_tokens is not None else settings.DEFAULT_MAX_TOKENS
+        scope = settings.normalize_provider(byok_provider) if byok_provider else None
+        profiles = build_registry(byok_provider=scope)
 
-        # Manual override keeps the legacy behaviour exactly.
+        # Manual override keeps the legacy behaviour (including BYOK/custom
+        # model tags); it only needs profiles to find an escalation target.
         if mode == RoutingMode.MANUAL:
             decision, fallback = self._legacy.decide(
                 classification.category,
@@ -221,20 +250,29 @@ class DecisionEngine:
                 manual_model=manual_model,
             )
             primary = Target(provider=decision.provider, model=decision.model)
-            escalation = self._stronger_distinct(primary)
+            escalation = self._stronger_distinct(primary, profiles)
             return EngineDecision(
                 decision=decision,
                 fallback=fallback,
                 escalation_target=escalation,
             )
 
-        profiles = self.profiles or build_registry()
+        if scope:
+            profiles = [p for p in profiles if p.provider == scope]
+        if not profiles:
+            raise ValueError(
+                "No active cloud model targets are configured. Set a provider "
+                "API key and enable it (CLOUD_ENABLED=true or GROQ_ENABLED=true), "
+                "or supply a BYOK key together with its provider."
+            )
+
         category = classification.category
 
-        # 1. Availability: probe configured targets (cached). If every probe
-        #    fails, keep all configured targets so the request fails honestly
-        #    at generation time instead of being silently unroutable.
-        available = [p for p in profiles if self._availability.available(p)]
+        # 1. Availability: probe configured targets (cached, parallel). If
+        #    every probe fails, keep all configured targets so the request
+        #    fails honestly at generation time instead of being unroutable.
+        availability = self._availability.available_many(profiles)
+        available = [p for p in profiles if availability.get(p.key)]
         if not available:
             available = list(profiles)
 
@@ -251,7 +289,6 @@ class DecisionEngine:
             value, parts = self._score(
                 profile,
                 category=category,
-                dimensions=dimensions,
                 weights=weights,
                 input_tokens=estimated_input_tokens,
                 output_tokens=token_budget,
@@ -340,11 +377,13 @@ class DecisionEngine:
             return None
         return max(stronger, key=lambda p: p.avg_capability)
 
-    def _stronger_distinct(self, primary: Target) -> Target | None:
-        profile = find_profile(self.profiles, primary.provider, primary.model)
+    def _stronger_distinct(
+        self, primary: Target, profiles: list[ModelProfile]
+    ) -> Target | None:
+        profile = find_profile(profiles, primary.provider, primary.model)
         if profile is None:
             return None
-        stronger = self._stronger_profile(profile, self.profiles)
+        stronger = self._stronger_profile(profile, profiles)
         if stronger is None:
             return None
         return Target(provider=stronger.provider, model=stronger.model)
@@ -357,13 +396,14 @@ class DecisionEngine:
     ) -> Target | None:
         """Best distinct target for infrastructure failures: prefer a
         higher-capability escape, else the next-best scored candidate."""
+        primary_key = f"{primary.provider}:{primary.model}"
         primary_profile = next(
-            (p for p, _, _ in scored if p.key == f"{primary.provider}:{primary.model}"),
+            (p for p, _, _ in scored if p.key == primary_key),
             None,
         )
-        distinct = [p for p, _, _ in scored if p.key != f"{primary.provider}:{primary.model}"]
+        distinct = [p for p, _, _ in scored if p.key != primary_key]
         if not distinct:
-            distinct = [p for p in gate_passers if p.key != f"{primary.provider}:{primary.model}"]
+            distinct = [p for p in gate_passers if p.key != primary_key]
         if not distinct:
             return None
         if primary_profile is not None:
@@ -401,12 +441,6 @@ class DecisionEngine:
             f"quality {parts['quality']:.2f}x{w_q:.2f} + cost {parts['cost']:.2f}x{w_c:.2f} "
             f"+ latency {parts['latency']:.2f}x{w_l:.2f}]"
         )
-        if (
-            primary.kind == "local"
-            and dimensions.complexity == "low"
-            and settings.LOCAL_PREFERENCE_LOW_COMPLEXITY
-        ):
-            reason += f" +{_LOCAL_LOW_COMPLEXITY_BONUS:.2f} local-preference bonus"
         if escalated:
             reason += (
                 f"; classifier confidence {confidence:.2f} < "

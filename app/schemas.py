@@ -69,8 +69,8 @@ class ClassificationResult(BaseModel):
 
 class RouteDecision(BaseModel):
     """Output from the routing engine."""
-    provider: str                             # "ollama" or "openai"
-    model: str                                # e.g. "qwen2.5:3b"
+    provider: str                             # "openai" (primary cloud) or "groq"
+    model: str                                # e.g. "qwen/qwen4-35b-a3b"
     reason: str                               # Why this target was chosen
     is_automatic: bool = True                 # False when user manually selected
 
@@ -101,11 +101,11 @@ class RouteRequest(BaseModel):
     )
     provider: str | None = Field(
         default=None,
-        description="Required when mode is 'manual'. E.g. 'ollama' or 'openai'.",
+        description="Required when mode is 'manual'. E.g. 'openai' (primary cloud endpoint) or 'groq'.",
     )
     model: str | None = Field(
         default=None,
-        description="Required when mode is 'manual'. E.g. 'qwen2.5:3b'.",
+        description="Optional model tag for manual mode; defaults to the provider's configured default.",
     )
     allow_fallback: bool = Field(
         default=True,
@@ -174,12 +174,13 @@ class ModelInfo(BaseModel):
     provider: str
     model: str
     available: bool
-    kind: str = "local"                       # "local" or "cloud"
+    kind: str = "cloud"                       # cloud-only deployment; kept for schema compatibility
     configured: bool = True
     enabled: bool = True
     reachable: bool = False
-    verification: str = "unverified"          # e.g. "server_and_model"
-    role: str = "general"
+    verification: str = "unverified"          # "chat_probe" | "credential_presence" | "not_configured"
+    role: str = "cloud"
+    tier: str | None = None                   # "fast" | "balanced" | "strong"
     is_default: bool = False
     context_window: int | None = None
     base_url: str | None = None
@@ -316,6 +317,20 @@ class AnalyticsResponse(BaseModel):
     escalation_rate: float = 0.0
 
 
+class ProviderInfo(BaseModel):
+    """Safe runtime state of one configured cloud provider (no secrets)."""
+    provider: str
+    base_url: str
+    configured: bool
+    enabled: bool
+    active: bool
+    models: list[str] = Field(default_factory=list)
+    default_model: str | None = None
+    credential_env: str
+    enabled_env: str
+    models_env: str
+
+
 class SystemInfoResponse(BaseModel):
     """GET /system/info — safe runtime configuration for the UI."""
     version: str
@@ -325,11 +340,9 @@ class SystemInfoResponse(BaseModel):
     max_prompt_length: int
     default_classifier: str
     classifiers: list[str] = Field(default_factory=lambda: ["rule_based", "ml"])
-    ollama_model: str
-    ollama_coding_model: str
-    ollama_base_url: str
-    ollama_num_ctx: int
-    ollama_think: bool
+    providers: list[ProviderInfo] = Field(default_factory=list)
+    active_providers: list[str] = Field(default_factory=list)
+    # Primary cloud provider convenience fields (historical UI/test contract).
     cloud_model: str
     cloud_base_url: str
     cloud_configured: bool

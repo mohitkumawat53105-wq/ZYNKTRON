@@ -158,12 +158,15 @@ function ParameterDialog({
             </Select>
             <p className="text-[10.5px] leading-relaxed text-foreground/40">
               {settings.mode === 'auto'
-                ? 'The classifier and routing policy choose the target.'
+                ? byok.apiKey && byok.provider
+                  ? `The classifier and decision engine choose among ${providerLabel(byok.provider)} targets while your tab key is connected.`
+                  : 'The classifier and decision engine choose among the active cloud targets.'
                 : 'Your target overrides the routing policy.'}
-              {byok.apiKey && (
+              {byok.apiKey && byok.provider && (
                 <>
                   {' '}
-                  Your tab key is {byok.validated ? 'verified' : 'loaded'} and takes precedence for cloud calls.
+                  Your {providerLabel(byok.provider)} tab key is {byok.validated ? 'verified' : 'loaded'} and is
+                  forwarded only to {providerLabel(byok.provider)} targets.
                 </>
               )}
             </p>
@@ -234,9 +237,12 @@ function ParameterDialog({
               Runtime notes
             </div>
             <p>
-              Local context is capped at {formatNumber(system?.ollama_num_ctx ?? 4096)} tokens. Prompts are{' '}
-              {system?.store_prompts ? 'stored locally in SQLite' : 'not stored in SQLite'} by this server. Cloud
-              requests use {byok.apiKey ? 'your tab key' : 'the server key when configured'}.
+              Defaults are capped at {formatNumber(system?.default_max_tokens ?? 512)} output tokens per
+              request (server max {formatNumber(system?.max_output_tokens ?? 2048)}). Prompts are{' '}
+              {system?.store_prompts ? 'stored in SQLite on this server' : 'not stored in SQLite'}.
+              {byok.apiKey && byok.provider
+                ? ` Your ${providerLabel(byok.provider)} tab key is forwarded only to ${providerLabel(byok.provider)} targets; other providers use server credentials when configured.`
+                : ' Cloud requests use server credentials when configured.'}
             </p>
           </div>
         </div>
@@ -393,13 +399,14 @@ export function PlaygroundPage() {
   const defaultsApplied = useRef(false)
 
   const configuredModels = modelsQuery.data?.models
+  const discoveredProvider = byok.provider ?? 'openai'
   const models = useMemo(() => {
     const base = configuredModels ?? []
     const seen = new Set(base.map((model) => `${model.provider}::${model.model}`))
     const discovered = byok.models
-      .filter((model) => !seen.has(`openai::${model.id}`))
+      .filter((model) => !seen.has(`${discoveredProvider}::${model.id}`))
       .map<ModelInfo>((model) => ({
-        provider: 'openai',
+        provider: discoveredProvider,
         model: model.id,
         available: true,
         kind: 'cloud',
@@ -408,13 +415,14 @@ export function PlaygroundPage() {
         reachable: true,
         verification: 'provider_model_listing',
         role: 'your key',
+        tier: null,
         is_default: false,
         context_window: null,
         base_url: byok.baseUrl,
         detail: 'Listed for your API key. Chat compatibility is verified when you run a request.',
       }))
     return [...base, ...discovered]
-  }, [configuredModels, byok.models, byok.baseUrl])
+  }, [configuredModels, byok.models, byok.baseUrl, discoveredProvider])
 
   const system = systemQuery.data
   const defaultModel =
@@ -677,7 +685,7 @@ export function PlaygroundPage() {
                 <span className="hidden truncate font-mono text-[9px] text-foreground/25 sm:block">
                   {settings.mode === 'manual'
                     ? activeModel?.available
-                      ? `${activeModel.kind} · ready`
+                      ? `${activeModel.tier ?? activeModel.kind} · ready`
                       : activeModel?.detail ?? 'checking targets'
                     : modelsQuery.isLoading
                       ? 'checking targets'
@@ -705,7 +713,9 @@ export function PlaygroundPage() {
           </div>
           <p className="mt-2 text-center text-[9px] leading-relaxed text-foreground/25">
             Each message is routed independently. Earlier turns stay in this tab and are not sent as context.
-            {byok.apiKey && ' Cloud calls use the API key connected in this tab.'}
+            {byok.apiKey &&
+              byok.provider &&
+              ` ${providerLabel(byok.provider)} calls use the API key connected in this tab (other providers use server credentials).`}
           </p>
         </div>
       </div>

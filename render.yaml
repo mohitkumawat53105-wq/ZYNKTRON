@@ -3,15 +3,15 @@
 # One-time setup (README "Step 8 — Always-on cloud instance"):
 #   1. Push this repository to GitHub.
 #   2. Render dashboard -> New -> Blueprint -> select the repo (reads this file).
-#   3. When prompted, set CLOUD_API_KEY to your provider key (NVIDIA NIM keys
-#      start with nvapi-; any OpenAI-compatible provider works).
+#   3. When prompted, set CLOUD_API_KEY to your primary provider key (NVIDIA NIM
+#      keys start with nvapi-; any OpenAI-compatible provider works) and,
+#      optionally, GROQ_API_KEY for cross-provider fallback.
 #   4. Deploy. The service gets a permanent https://zynktron-*.onrender.com URL.
 #
-# This instance is cloud-only: there is no GPU/Ollama in the cloud, so the
-# local target shows as unavailable and prompts whose primary target is local
-# fall back to the cloud model automatically (bounded fallback in
-# app/router/fallback.py). Request history lives on Render's ephemeral disk
-# and resets on each redeploy — the local instance keeps the full history.
+# This instance is cloud-only: every target is a remote provider. Automatic
+# routing uses the active provider(s) below, with bounded fallback between
+# distinct cloud targets (app/router/fallback.py). Request history lives on
+# Render's ephemeral disk and resets on each redeploy.
 services:
   - type: web
     name: zynktron-cloud
@@ -19,16 +19,27 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
-      # Cloud target (OpenAI-compatible). sync:false -> you paste the key in
-      # the Render dashboard, and it is never committed to the repo.
+      # Primary cloud provider (OpenAI-compatible). sync:false -> you paste the
+      # key in the Render dashboard, and it is never committed to the repo.
       - key: CLOUD_API_KEY
         sync: false
       - key: CLOUD_BASE_URL
         value: https://integrate.api.nvidia.com/v1
-      - key: CLOUD_MODEL
-        value: nvidia/nemotron-3-ultra-550b-a55b
+      # Ordered tiered list: fast, balanced, strong. Last entry is the default.
+      - key: CLOUD_MODELS
+        value: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning,qwen/qwen4-35b-a3b,nvidia/nemotron-3.5-super-vl-120b-a12b
       - key: CLOUD_ENABLED
         value: "true"
+      # Secondary cloud provider (Groq) for cross-provider fallback. Leave
+      # GROQ_ENABLED=false until GROQ_API_KEY is present and verified.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: GROQ_MODELS
+        value: openai/gpt-oss-20b,openai/gpt-oss-120b
+      - key: GROQ_ENABLED
+        value: "false"
       # Privacy: prompt text is not persisted (metadata-only history).
       - key: STORE_PROMPTS
         value: "false"

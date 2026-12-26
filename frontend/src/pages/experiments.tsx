@@ -353,11 +353,8 @@ export function ExperimentsPage() {
                     This is a {routing.benchmark_prompts_count}-prompt plumbing test, not a comparative routing benchmark.
                   </p>
                   <ul className="list-disc space-y-1 pl-4 text-foreground/55">
-                    <li>
-                      Every configuration routed all prompts to <span className="font-mono">ollama:{routing.hardware_environment?.ollama_model ?? 'local model'}</span>.
-                      With no enabled cloud target at the time, the strategies had no distinct targets to choose between.
-                    </li>
                     <li>Every recorded quality score is {formatNumber(routing.configurations[0]?.avg_quality_score)}/5, so no quality difference is observable.</li>
+                    <li>This report records an earlier evaluation environment. Read the environment values below as historical provenance, not as the current cloud-only registry.</li>
                     <li>The evaluation script used a small token budget; these latencies do not represent the API default configuration.</li>
                     <li>Do not cite this report as evidence that routing beats a fixed baseline.</li>
                   </ul>
@@ -420,8 +417,8 @@ export function ExperimentsPage() {
                     </table>
                   </div>
                   <p className="px-5 pt-3 text-[10px] leading-relaxed text-foreground/45">
-                    Mean and median latencies are reported by the evaluation script. Because all targets were
-                    identical, differences here reflect run-to-run variance, not routing quality.
+                    Mean and median latencies are reported by the evaluation script. Where every configuration
+                    routed to the same target, differences here reflect run-to-run variance, not routing quality.
                   </p>
                 </CardContent>
               </Card>
@@ -430,9 +427,9 @@ export function ExperimentsPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Cpu className="size-3.5 text-foreground/45" /> Hardware environment
+                      <Cpu className="size-3.5 text-foreground/45" /> Recorded environment
                     </CardTitle>
-                    <CardDescription>As recorded by the evaluation run.</CardDescription>
+                    <CardDescription>As recorded by the historical evaluation run.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {Object.entries(routing.hardware_environment ?? {}).map(([key, value]) => (

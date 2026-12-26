@@ -22,8 +22,9 @@ describe('format helpers', () => {
     expect(titleCase(null)).toBe('—')
   })
 
-  it('names the OpenAI-compatible cloud target generically', () => {
+  it('names the current cloud provider ids and keeps historical rows readable', () => {
     expect(providerLabel('openai')).toBe('Cloud')
+    expect(providerLabel('groq')).toBe('Groq')
     expect(providerLabel('ollama')).toBe('Ollama')
     expect(providerLabel(null)).toBe('—')
   })

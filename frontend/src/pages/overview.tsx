@@ -67,6 +67,7 @@ export function OverviewPage() {
 
   const isConnected = modelsQuery.isSuccess
   const isEmpty = analytics && analytics.total_requests === 0
+  const activeTargets = models.filter((model) => model.enabled && model.configured).length
 
   return (
     <div className="space-y-8">
@@ -80,7 +81,7 @@ export function OverviewPage() {
             <span className="text-foreground/40">on the right model.</span>
           </h1>
           <p className="mt-4 max-w-xl text-[12.5px] leading-relaxed text-foreground/50">
-            ZYNKTRON classifies each request, routes it to a local or cloud target, retries failures
+            ZYNKTRON classifies each request, routes it across tiered cloud targets, retries failures
             within a bounded fallback policy, and records honest telemetry for every call.
           </p>
 
@@ -377,29 +378,39 @@ export function OverviewPage() {
           <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-card p-4">
             <Gauge className="mt-0.5 size-4 shrink-0 text-brand/60" />
             <div>
-              <div className="text-[11.5px] font-medium text-foreground/70">Context window</div>
+              <div className="text-[11.5px] font-medium text-foreground/70">Active providers</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
-                Ollama is constrained to{' '}
-                <span className="font-mono text-foreground/55">{formatNumber(system.ollama_num_ctx)}</span> tokens
-                to keep the local GPU usable.
+                {system.active_providers.length ? (
+                  <>
+                    {system.active_providers
+                      .map((name) => {
+                        const info = system.providers.find((entry) => entry.provider === name)
+                        return info ? cloudEndpointLabel(info.base_url) : providerLabel(name)
+                      })
+                      .join(' + ')}{' '}
+                    <span className="font-mono text-foreground/55">
+                      {system.active_providers.length}/{system.providers.length}
+                    </span>{' '}
+                    providers enabled.
+                  </>
+                ) : (
+                  <>
+                    No provider is active yet. Set a provider key and enable it with{' '}
+                    <span className="font-mono text-foreground/55">CLOUD_ENABLED</span> or{' '}
+                    <span className="font-mono text-foreground/55">GROQ_ENABLED</span>.
+                  </>
+                )}
               </div>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-xl border border-foreground/[0.06] bg-card p-4">
             <Layers className="mt-0.5 size-4 shrink-0 text-sage/60" />
             <div>
-              <div className="text-[11.5px] font-medium text-foreground/70">Cloud routing</div>
+              <div className="text-[11.5px] font-medium text-foreground/70">Fallback readiness</div>
               <div className="mt-1 text-[11px] leading-relaxed text-foreground/50">
-                {system.cloud_provider
-                  ? `Active target: ${cloudEndpointLabel(system.cloud_base_url)}`
-                  : system.cloud_configured
-                    ? `${cloudEndpointLabel(system.cloud_base_url)} key configured`
-                    : 'Cloud API key missing'}
-                {' · cloud '}
-                <span className="font-mono text-foreground/55">
-                  {system.cloud_provider ? 'enabled' : 'disabled'}
-                </span>
-                . Failures never silently reroute into an unusable provider.
+                {system.distinct_fallback_configured
+                  ? `At least two distinct active targets are routable (${activeTargets} enabled models). Failures trigger at most one bounded retry.`
+                  : 'Fewer than two distinct active targets. A provider outage cannot be rescued until another provider or model is enabled.'}
               </div>
             </div>
           </div>

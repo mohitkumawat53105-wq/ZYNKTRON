@@ -4,7 +4,6 @@ import {
   Boxes,
   CheckCircle2,
   Cloud,
-  Cpu,
   Eye,
   EyeOff,
   KeyRound,
@@ -24,14 +23,24 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { API_ORIGIN, fetchModels, fetchSystemInfo, type ModelInfo, type SystemInfo } from '@/lib/api'
 import { useByok } from '@/lib/byok'
 import { cloudEndpointLabel, formatDateTime, formatNumber, providerLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+function tierVariant(tier: string | null): 'success' | 'accent' | 'warning' | 'muted' {
+  if (tier === 'fast') return 'success'
+  if (tier === 'balanced') return 'accent'
+  if (tier === 'strong') return 'warning'
+  return 'muted'
+}
+
 function ModelCard({ model }: { model: ModelInfo }) {
   const available = model.available
-  const ProviderIcon = model.provider === 'ollama' ? Cpu : Cloud
+  const providerName = providerLabel(model.provider)
+  const endpoint = model.provider === 'openai' ? cloudEndpointLabel(model.base_url) : providerName
+  const providerLine = endpoint === providerName ? providerName : `${endpoint} (${providerName})`
   return (
     <Card
       className={cn(
@@ -49,17 +58,17 @@ function ModelCard({ model }: { model: ModelInfo }) {
                 : 'border-foreground/[0.07] bg-card text-foreground/50',
             )}
           >
-            <ProviderIcon className="size-4" />
+            <Cloud className="size-4" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <CardTitle className="font-mono text-[12.5px]">{model.model}</CardTitle>
               {model.is_default && <Badge variant="accent">default</Badge>}
+              {model.tier && <Badge variant={tierVariant(model.tier)}>{model.tier}</Badge>}
               <Badge variant="muted">{model.role}</Badge>
             </div>
             <CardDescription className="mt-0.5">
-              {model.provider === 'openai' ? cloudEndpointLabel(model.base_url) : providerLabel(model.provider)} ·{' '}
-              {model.kind}
+              {providerLine} · {model.kind}
             </CardDescription>
           </div>
         </div>
@@ -118,22 +127,53 @@ function ApiKeyCard({ system }: { system?: SystemInfo }) {
   const [keyInput, setKeyInput] = useState('')
   const [reveal, setReveal] = useState(false)
   const [search, setSearch] = useState('')
-  const loading = byok.status === 'loading'
-  const endpoint = cloudEndpointLabel(system?.cloud_base_url)
+  const [selectedProvider, setSelectedProvider] = useState('openai')
+  const providerIds = system?.providers.map((entry) => entry.provider) ?? ['openai', 'groq']
+  const selectedInfo = system?.providers.find((entry) => entry.provider === selectedProvider)
+  const fallbackBaseUrl = selectedProvider === 'openai' ? system?.cloud_base_url ?? null : null
+  const baseUrl = selectedInfo?.base_url ?? fallbackBaseUrl
+  const endpoint = baseUrl ? cloudEndpointLabel(baseUrl) : providerLabel(selectedProvider)
+  const baseUrlEnv = selectedProvider === 'openai' ? 'CLOUD_BASE_URL' : 'GROQ_BASE_URL'
+  const credentialEnv =
+    selectedInfo?.credential_env ?? (selectedProvider === 'openai' ? 'CLOUD_API_KEY' : 'GROQ_API_KEY')
+  const providerStatus = byok.provider === selectedProvider ? byok.status : 'idle'
+  const providerError = byok.provider === selectedProvider ? byok.error : null
+  const providerBaseUrl = byok.provider === selectedProvider ? byok.baseUrl : null
+  const providerValidated = byok.provider === selectedProvider && byok.validated
+  const providerValidationDetail =
+    byok.provider === selectedProvider ? byok.validationDetail : null
+  const loading = providerStatus === 'loading'
+  const connectedElsewhere = Boolean(
+    byok.apiKey && byok.provider && byok.provider !== selectedProvider,
+  )
 
   const filteredModels = useMemo(() => {
+    const source = byok.provider === selectedProvider ? byok.models : []
     const query = search.trim().toLowerCase()
-    if (!query) return byok.models
-    return byok.models.filter(
+    if (!query) return source
+    return source.filter(
       (model) =>
         model.id.toLowerCase().includes(query) ||
         (model.owned_by ?? '').toLowerCase().includes(query),
     )
-  }, [byok.models, search])
+  }, [byok.models, byok.provider, selectedProvider, search])
+
+  const providerTabLabel = (id: string) => {
+    const info = system?.providers.find((entry) => entry.provider === id)
+    const url = info?.base_url ?? (id === 'openai' ? system?.cloud_base_url : null)
+    return url ? cloudEndpointLabel(url) : providerLabel(id)
+  }
+
+  const changeProvider = (next: string) => {
+    setSelectedProvider(next)
+    setKeyInput('')
+    setSearch('')
+    setReveal(false)
+  }
 
   const submit = async () => {
     if (!keyInput.trim() || loading) return
-    const connected = await byok.connect(keyInput)
+    const connected = await byok.connect(keyInput, selectedProvider)
     // Do not keep a second copy of a verified key in component state. On
     // failure the input stays populated so the user can correct it.
     if (connected) setKeyInput('')
@@ -154,22 +194,21 @@ function ApiKeyCard({ system }: { system?: SystemInfo }) {
             Use your own provider API key
           </CardTitle>
           <CardDescription className="mt-1">
-            Paste a key for the cloud endpoint this server is configured to use. A one-token test
-            request confirms the key; discovered models are added to the Playground picker for this
-            browser tab only.
+            Paste a key for one configured provider. A one-token test request confirms the key;
+            discovered models are added to the Playground picker for this browser tab only.
           </CardDescription>
         </div>
-        {byok.status === 'ready' && (
-          <Badge variant={byok.validated ? 'success' : 'warning'} className="shrink-0">
-            {byok.models.length} models · {byok.validated ? 'key verified' : 'unverified'}
+        {providerStatus === 'ready' && (
+          <Badge variant={providerValidated ? 'success' : 'warning'} className="shrink-0">
+            {byok.models.length} models · {providerValidated ? 'key verified' : 'unverified'}
           </Badge>
         )}
-        {byok.status === 'loading' && (
+        {providerStatus === 'loading' && (
           <Badge variant="muted" className="shrink-0">
             reading key…
           </Badge>
         )}
-        {byok.status === 'error' && (
+        {providerStatus === 'error' && (
           <Badge variant="destructive" className="shrink-0">
             key rejected
           </Badge>
@@ -177,15 +216,43 @@ function ApiKeyCard({ system }: { system?: SystemInfo }) {
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs value={selectedProvider} onValueChange={changeProvider}>
+            <TabsList>
+              {providerIds.map((id) => (
+                <TabsTrigger key={id} value={id} className="gap-1.5">
+                  {providerTabLabel(id)}
+                  {id === byok.provider && byok.apiKey && (
+                    <span className="size-1.5 rounded-full bg-emerald-400" aria-label="key connected" />
+                  )}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <span className="font-mono text-[9.5px] text-foreground/35">
+            provider id: {selectedProvider} · {credentialEnv}
+          </span>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-foreground/[0.06] bg-background/40 px-3 py-2 text-[10.5px] text-foreground/45">
           <Server className="size-3 shrink-0" />
           <span>Key is verified against</span>
           <span className="font-medium text-foreground/65">{endpoint}</span>
-          {system?.cloud_base_url && (
-            <span className="truncate font-mono text-foreground/35">{system.cloud_base_url}</span>
-          )}
-          <span className="text-foreground/30">· set CLOUD_BASE_URL to change it</span>
+          {baseUrl && <span className="truncate font-mono text-foreground/35">{baseUrl}</span>}
+          <span className="text-foreground/30">· set {baseUrlEnv} to change it</span>
         </div>
+
+        {connectedElsewhere && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-foreground/[0.06] bg-foreground/[0.02] px-3 py-2 text-[10.5px] text-foreground/50">
+            <span>
+              A {providerLabel(byok.provider)} key is connected in this tab. Connecting a key here
+              replaces it.
+            </span>
+            <Button variant="ghost" size="sm" onClick={disconnect}>
+              Disconnect {providerLabel(byok.provider)}
+            </Button>
+          </div>
+        )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-foreground/35" />
@@ -199,7 +266,7 @@ function ApiKeyCard({ system }: { system?: SystemInfo }) {
                   submit()
                 }
               }}
-              placeholder="sk-… or provider key"
+              placeholder={`${endpoint} API key`}
               autoComplete="new-password"
               autoCapitalize="none"
               spellCheck={false}
@@ -224,42 +291,44 @@ function ApiKeyCard({ system }: { system?: SystemInfo }) {
             {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Cloud className="size-3.5" />}
             {loading ? 'Reading key…' : 'Load models'}
           </Button>
-          {(byok.apiKey || keyInput) && (
+          {((byok.provider === selectedProvider && byok.apiKey) || keyInput) && (
             <Button variant="outline" onClick={disconnect} disabled={loading}>
               Clear
             </Button>
           )}
         </div>
 
-        {byok.status === 'error' && byok.error && (
+        {providerStatus === 'error' && providerError && (
           <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-400/[0.05] px-3 py-2.5 text-[11px] leading-relaxed text-red-300/80">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-            <span>{byok.error}</span>
+            <span>{providerError}</span>
           </div>
         )}
 
-        {byok.status === 'idle' && (
+        {providerStatus === 'idle' && (
           <p className="text-[11px] leading-relaxed text-foreground/45">
-            The key is kept in this tab&apos;s memory only and must belong to the endpoint shown
-            above. It is never written to localStorage, the database, or request history. Connecting
-            sends one minimal test request to the provider to confirm the key. Server-configured
-            keys remain separate and are never sent to the browser.
+            The key is kept in this tab&apos;s memory only and must belong to the selected provider
+            ({endpoint}). It is forwarded only to {providerLabel(selectedProvider)} targets on this
+            API; other providers keep using server credentials when configured. It is never written
+            to localStorage, the database, or request history. Connecting sends one minimal test
+            request to the provider to confirm the key. Server-configured keys remain separate and
+            are never sent to the browser.
           </p>
         )}
 
-        {byok.status === 'ready' && (
+        {providerStatus === 'ready' && (
           <div className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-foreground/45">
                 <Server className="size-3" />
-                <span className="font-mono">{byok.baseUrl}</span>
+                <span className="font-mono">{providerBaseUrl}</span>
                 <span className="text-foreground/20">·</span>
                 <span>
                   {filteredModels.length} of {byok.models.length} shown
                 </span>
                 <span className="text-foreground/20">·</span>
-                <span className={byok.validated ? 'text-emerald-400/80' : 'text-amber-300/80'}>
-                  {byok.validated ? 'key verified by provider' : 'key not confirmed'}
+                <span className={providerValidated ? 'text-emerald-400/80' : 'text-amber-300/80'}>
+                  {providerValidated ? 'key verified by provider' : 'key not confirmed'}
                 </span>
               </div>
               <div className="relative sm:w-64">
@@ -274,14 +343,14 @@ function ApiKeyCard({ system }: { system?: SystemInfo }) {
               </div>
             </div>
 
-            {byok.validationDetail && (
+            {providerValidationDetail && (
               <p
                 className={cn(
                   'text-[10.5px] leading-relaxed',
-                  byok.validated ? 'text-foreground/45' : 'text-amber-300/70',
+                  providerValidated ? 'text-foreground/45' : 'text-amber-300/70',
                 )}
               >
-                {byok.validationDetail}
+                {providerValidationDetail}
               </p>
             )}
 
@@ -340,8 +409,9 @@ export function ModelsPage() {
   const system = systemQuery.data
   const byok = useByok()
   const available = models.filter((model) => model.available).length
-  const local = models.filter((model) => model.kind === 'local').length
-  const cloud = models.filter((model) => model.kind === 'cloud').length
+  const activeProviders = system
+    ? `${system.active_providers.length} / ${system.providers.length}`
+    : '—'
 
   return (
     <div className="space-y-6">
@@ -372,10 +442,8 @@ export function ModelsPage() {
           </div>
         </div>
         <div className="rounded-xl border border-foreground/[0.06] bg-card px-4 py-3">
-          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Local / Cloud</div>
-          <div className="mt-1.5 font-mono text-[14px] text-foreground/80">
-            {models.length ? `${local} / ${cloud}` : '—'}
-          </div>
+          <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Active providers</div>
+          <div className="mt-1.5 font-mono text-[14px] text-foreground/80">{activeProviders}</div>
         </div>
         <div className="rounded-xl border border-foreground/[0.06] bg-card px-4 py-3">
           <div className="text-[9.5px] uppercase tracking-[0.14em] text-foreground/45">Checked</div>
@@ -396,7 +464,7 @@ export function ModelsPage() {
         <EmptyState
           icon={Boxes}
           title="No model targets configured"
-          description="Set OLLAMA_MODEL, CLOUD_API_KEY, and CLOUD_MODEL in the server environment, then refresh."
+          description="Set CLOUD_API_KEY and CLOUD_MODELS (or legacy CLOUD_MODEL) in the server environment, optionally add GROQ_API_KEY + GROQ_MODELS, then refresh."
         />
       )}
 
@@ -415,36 +483,46 @@ export function ModelsPage() {
               <KeyRound className="size-3.5 text-brand/60" /> Server credentials stay server-side
             </CardTitle>
             <CardDescription>
-              The server&apos;s .env key is never sent to the browser. A key you paste above is held only
-              in this tab&apos;s memory.
+              Server env keys stay on the server and are never sent to the browser. A key you paste
+              above is held only in this tab&apos;s memory.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-[11.5px] leading-relaxed text-foreground/55">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>Cloud API key configured (server)</span>
-              <Badge variant={system?.cloud_configured ? 'success' : 'muted'}>
-                {system ? (system.cloud_configured ? 'yes' : 'no') : '—'}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>Cloud generation enabled (server)</span>
-              <Badge variant={system?.cloud_active ? 'success' : 'warning'}>
-                {system ? (system.cloud_active ? 'enabled' : 'disabled') : '—'}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
-              <span>Cloud endpoint (server)</span>
-              <Badge
-                variant={system?.cloud_active ? 'accent' : 'muted'}
-                title={system?.cloud_base_url}
+            {system?.providers.map((provider) => (
+              <div
+                key={provider.provider}
+                className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2"
               >
-                {system ? cloudEndpointLabel(system.cloud_base_url) : '—'}
-              </Badge>
-            </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-foreground/65">{cloudEndpointLabel(provider.base_url)}</span>
+                    <span className="font-mono text-[9.5px] text-foreground/35">{provider.provider}</span>
+                  </div>
+                  <div className="mt-0.5 truncate font-mono text-[9px] text-foreground/35">
+                    {provider.credential_env} · {provider.enabled_env} · {provider.models_env}
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  <Badge variant={provider.configured ? 'success' : 'muted'}>
+                    {provider.configured ? 'key set' : 'no key'}
+                  </Badge>
+                  <Badge variant={provider.active ? 'accent' : provider.enabled ? 'warning' : 'muted'}>
+                    {provider.active ? 'active' : provider.enabled ? 'enabled · no key' : 'disabled'}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+            {!system && (
+              <div className="rounded-lg border border-foreground/[0.05] bg-card px-3 py-2 text-foreground/45">
+                Reading server provider state…
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
               <span>Your key in this tab</span>
               <Badge variant={byok.apiKey ? 'success' : 'muted'}>
-                {byok.apiKey ? `${byok.models.length} models` : 'not set'}
+                {byok.apiKey
+                  ? `${providerLabel(byok.provider)} · ${byok.models.length} models`
+                  : 'not set'}
               </Badge>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2">
@@ -465,25 +543,34 @@ export function ModelsPage() {
           </CardHeader>
           <CardContent className="space-y-2.5 text-[11.5px] leading-relaxed text-foreground/55">
             <p>
-              <span className="text-foreground/65">Ollama</span> is available only when the server responds to
-              <span className="font-mono text-foreground/55"> /api/tags</span> and the configured model tag is installed.
+              <span className="text-foreground/65">Every cloud target</span> is available only when its
+              provider key exists, that provider is explicitly enabled with{' '}
+              <span className="font-mono text-foreground/55">CLOUD_ENABLED</span> or{' '}
+              <span className="font-mono text-foreground/55">GROQ_ENABLED</span>, and a one-token{' '}
+              <span className="font-mono text-foreground/55">/chat/completions</span> probe succeeds for
+              that exact model.
             </p>
             <p>
-              <span className="text-foreground/65">Cloud API</span> targets — NVIDIA NIM by default — are
-              available only when a key exists, cloud routing is explicitly enabled, and model metadata is
-              reachable. A key alone does not imply usable credit.
+              <span className="text-foreground/65">A catalog listing is not proof.</span> Some providers
+              list models an account cannot call, so a{' '}
+              <span className="font-mono text-foreground/55">/models</span> entry alone never marks a
+              target available. Model lists are ordered fastest to strongest via{' '}
+              <span className="font-mono text-foreground/55">CLOUD_MODELS</span> /{' '}
+              <span className="font-mono text-foreground/55">GROQ_MODELS</span>; the last entry is that
+              provider&apos;s default.
             </p>
             <p>
-              <span className="text-foreground/65">Any provider</span> that implements the{' '}
-              <span className="font-mono text-foreground/55">/chat/completions</span> protocol follows the
-              same rule. Point <span className="font-mono text-foreground/55">CLOUD_BASE_URL</span> at its
-              API — OpenRouter, Groq, DeepSeek, Together, or a local vLLM/LM Studio server — and set{' '}
-              <span className="font-mono text-foreground/55">CLOUD_MODEL</span> to a model it serves.
+              <span className="text-foreground/65">Each provider speaks the same protocol.</span> The{' '}
+              <span className="font-mono text-foreground/55">openai</span> provider id is the primary
+              OpenAI-compatible endpoint (NVIDIA NIM by default); the{' '}
+              <span className="font-mono text-foreground/55">groq</span> provider is the optional second
+              endpoint for cross-provider fallback.
             </p>
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/15 bg-amber-400/[0.035] px-3 py-2 text-[10.5px] text-amber-200/60">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-              A configured key can still be rejected by the provider (403, no credit, wrong model tag). ZYNKTRON keeps
-              such a target disabled instead of routing traffic into a guaranteed failure.
+              A configured key can still be rejected by the provider (403, no credit, wrong model name).
+              ZYNKTRON reports the probe result and keeps such a target out of routing instead of
+              sending traffic into a guaranteed failure.
             </div>
           </CardContent>
         </Card>

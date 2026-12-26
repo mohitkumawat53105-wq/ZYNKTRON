@@ -1,11 +1,12 @@
 /**
  * Typed client for the ZYNKTRON FastAPI backend.
  *
- * Server-configured provider credentials (any OpenAI-compatible cloud
- * provider, plus Ollama) live server-side only and are never sent to the
- * browser. A user may optionally enter their own provider key in the UI; it is
- * kept in memory for the tab, sent to the local API only for that
- * request/discovery call, and never persisted.
+ * Server-configured provider credentials (OpenAI-compatible cloud endpoints;
+ * "openai" is the primary endpoint, "groq" the optional second provider) live
+ * server-side only and are never sent to the browser. A user may optionally
+ * enter their own key for one provider in the UI; it is kept in memory for the
+ * tab, sent to the local API only for that provider's discovery/route calls,
+ * and never persisted.
  */
 
 /**
@@ -52,12 +53,13 @@ export interface ModelInfo {
   provider: string
   model: string
   available: boolean
-  kind: 'local' | 'cloud'
+  kind: 'cloud'
   configured: boolean
   enabled: boolean
   reachable: boolean
   verification: string
   role: string
+  tier: string | null
   is_default: boolean
   context_window: number | null
   base_url: string | null
@@ -84,6 +86,19 @@ export interface ProviderModelsResponse {
   validation_detail: string | null
 }
 
+export interface ProviderInfo {
+  provider: string
+  base_url: string
+  configured: boolean
+  enabled: boolean
+  active: boolean
+  models: string[]
+  default_model: string | null
+  credential_env: string
+  enabled_env: string
+  models_env: string
+}
+
 export interface SystemInfo {
   version: string
   api_host: string
@@ -92,11 +107,9 @@ export interface SystemInfo {
   max_prompt_length: number
   default_classifier: string
   classifiers: string[]
-  ollama_model: string
-  ollama_coding_model: string
-  ollama_base_url: string
-  ollama_num_ctx: number
-  ollama_think: boolean
+  providers: ProviderInfo[]
+  active_providers: string[]
+  /** Primary cloud provider convenience fields (historical contract). */
   cloud_model: string
   cloud_base_url: string
   cloud_configured: boolean
@@ -376,8 +389,12 @@ export function fetchModels(): Promise<ModelsResponse> {
  * read-only GET /models call upstream. It is never placed in a URL, stored,
  * logged, or included in the response.
  */
-export function discoverProviderModels(apiKey: string): Promise<ProviderModelsResponse> {
-  return fetchJson<ProviderModelsResponse>('/models/discover', {
+export function discoverProviderModels(
+  apiKey: string,
+  provider = 'openai',
+): Promise<ProviderModelsResponse> {
+  const query = new URLSearchParams({ provider })
+  return fetchJson<ProviderModelsResponse>(`/models/discover?${query.toString()}`, {
     method: 'POST',
     headers: { 'X-Provider-API-Key': apiKey },
   })
@@ -400,11 +417,20 @@ export function fetchHistory(params: HistoryParams = {}): Promise<HistoryRespons
   return fetchJson<HistoryResponse>(`/history${suffix ? `?${suffix}` : ''}`)
 }
 
-export function routePrompt(request: RouteRequest, apiKey?: string | null): Promise<RouteResponse> {
+export function routePrompt(
+  request: RouteRequest,
+  apiKey?: string | null,
+  provider = 'openai',
+): Promise<RouteResponse> {
+  const headers: Record<string, string> = {}
+  if (apiKey) {
+    headers['X-Provider-API-Key'] = apiKey
+    headers['X-Provider-Name'] = provider
+  }
   return fetchJson<RouteResponse>('/route', {
     method: 'POST',
     body: JSON.stringify(request),
-    headers: apiKey ? { 'X-Provider-API-Key': apiKey } : undefined,
+    headers: Object.keys(headers).length ? headers : undefined,
   })
 }
 

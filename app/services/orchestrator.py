@@ -12,14 +12,17 @@ from __future__ import annotations
 
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from app.classifiers import BaseClassifier, get_classifier
 from app.classifiers.dimensions import analyze_prompt
 from app.config import settings
+from app.providers import OpenAIProvider
 from app.router import FallbackManager, RoutingEngine, Target
 from app.router.decision_engine import DecisionEngine, EngineDecision
+from app.router.model_registry import build_profile
 from app.schemas import (
     ModelInfo,
     RequestStatus,
@@ -58,109 +61,101 @@ class Orchestrator:
         # routing engine so overrides behave exactly as before.
         self.decision_engine = DecisionEngine(legacy=self.router, db=self.db)
 
+    @staticmethod
+    def _probe_model(provider_name: str, model_name: str) -> tuple[bool, str]:
+        """Run a one-token chat probe; never raise into the listing endpoint."""
+        try:
+            provider = OpenAIProvider(provider_name=provider_name, model=model_name)
+            return provider.check_model_access()
+        except Exception as exc:  # pragma: no cover - defensive
+            return False, f"Availability probe failed: {exc}"
+
     def list_available_models(self) -> list[ModelInfo]:
-        """Check configured targets and report honest availability details."""
-        from app.providers import OllamaProvider, OpenAIProvider
+        """Check every configured provider model and report honest availability.
+
+        Availability means: the provider key is present, the provider is
+        explicitly enabled, and a one-token chat probe succeeded for that
+        model. Some catalogs list models that the account cannot call, so a
+        catalog listing alone is never treated as proof of availability.
+        Probes run in parallel and their results are not cached here because
+        this endpoint is the operator-facing live check.
+        """
+        targets: list[tuple[str, str]] = []
+        for provider_name in settings.provider_names:
+            for model_name in settings.provider_models(provider_name):
+                targets.append((provider_name, model_name))
+
+        probe_targets = [
+            (provider_name, model_name)
+            for provider_name, model_name in targets
+            if settings.provider_configured(provider_name)
+        ]
+        probe_results: dict[tuple[str, str], tuple[bool, str]] = {}
+        if probe_targets:
+            workers = min(8, len(probe_targets))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                results = list(pool.map(lambda pair: self._probe_model(*pair), probe_targets))
+            probe_results = dict(zip(probe_targets, results))
 
         models: list[ModelInfo] = []
-
-        # ── Ollama local models ─────────────────────────────
-        ollama = OllamaProvider(model=settings.OLLAMA_MODEL)
-        tags = ollama.list_models()
-        server_reachable = tags is not None
-        default_present = bool(tags and settings.OLLAMA_MODEL in tags)
-
-        models.append(
-            ModelInfo(
-                provider="ollama",
-                model=settings.OLLAMA_MODEL,
-                available=server_reachable and default_present,
-                kind="local",
-                configured=True,
-                enabled=True,
-                reachable=server_reachable,
-                verification="server_and_model" if default_present else "server_only",
-                role="general",
-                is_default=True,
-                context_window=settings.OLLAMA_NUM_CTX,
-                base_url=settings.OLLAMA_BASE_URL,
-                detail=(
-                    "Ollama server and model tag are reachable."
-                    if default_present
-                    else (
-                        "Ollama server is reachable but the configured model tag is missing."
-                        if server_reachable
-                        else "Ollama server is unreachable."
-                    )
-                ),
+        for provider_name, model_name in targets:
+            configured = settings.provider_configured(provider_name)
+            enabled = settings.provider_enabled(provider_name)
+            probe_ok, probe_detail = probe_results.get(
+                (provider_name, model_name),
+                (False, ""),
             )
-        )
+            env_key = settings.provider_credential_env(provider_name)
+            enabled_env = settings.provider_enabled_env(provider_name)
 
-        if settings.OLLAMA_CODING_MODEL and settings.OLLAMA_CODING_MODEL != settings.OLLAMA_MODEL:
-            coding_present = bool(tags and settings.OLLAMA_CODING_MODEL in tags)
+            if not configured:
+                detail = f"{env_key} is not configured."
+            elif not enabled:
+                if probe_ok:
+                    detail = (
+                        "Key is configured and the chat probe succeeded, but routing "
+                        f"is disabled ({enabled_env}=false). Enable it only after "
+                        "confirming model access and account credit."
+                    )
+                else:
+                    detail = (
+                        "Key is configured, but routing is disabled "
+                        f"({enabled_env}=false). Probe: {probe_detail}"
+                    )
+            elif probe_ok:
+                detail = f"Provider enabled. {probe_detail}"
+            else:
+                detail = f"Provider enabled, but the chat probe failed: {probe_detail}"
+
+            profile = build_profile(provider_name, model_name)
             models.append(
                 ModelInfo(
-                    provider="ollama",
-                    model=settings.OLLAMA_CODING_MODEL,
-                    available=server_reachable and coding_present,
-                    kind="local",
-                    configured=True,
-                    enabled=True,
-                    reachable=server_reachable,
-                    verification="server_and_model" if coding_present else "server_only",
-                    role="coding",
-                    is_default=False,
-                    context_window=settings.OLLAMA_NUM_CTX,
-                    base_url=settings.OLLAMA_BASE_URL,
-                    detail=(
-                        "Ollama coding model tag is reachable."
-                        if coding_present
-                        else "Ollama coding model tag is not installed."
+                    provider=provider_name,
+                    model=model_name,
+                    available=configured and enabled and probe_ok,
+                    kind="cloud",
+                    configured=configured,
+                    enabled=enabled,
+                    reachable=probe_ok,
+                    verification=(
+                        "chat_probe"
+                        if probe_ok
+                        else ("credential_presence" if configured else "not_configured")
                     ),
+                    role="cloud",
+                    tier=profile.tier,
+                    is_default=model_name == settings.provider_default_model(provider_name),
+                    context_window=None,
+                    base_url=settings.provider_base_url(provider_name),
+                    detail=detail,
                 )
             )
-
-        # ── OpenAI-compatible cloud model (NVIDIA NIM by default) ──
-        openai = OpenAIProvider(model=settings.CLOUD_MODEL)
-        oa_configured = settings.cloud_available
-        oa_enabled = settings.CLOUD_ENABLED
-        oa_metadata_ok = False
-        oa_detail = "Cloud API key is not configured (CLOUD_API_KEY)."
-
-        if oa_configured:
-            oa_metadata_ok, oa_metadata_detail = openai.check_model_access()
-            if not oa_enabled:
-                oa_detail = (
-                    "API key is configured, but cloud routing is disabled "
-                    "(CLOUD_ENABLED=false). Enable it only after confirming "
-                    "the model name and account credit."
-                )
-            elif oa_metadata_ok:
-                oa_detail = f"Cloud routing enabled. {oa_metadata_detail}"
-            else:
-                oa_detail = f"Cloud routing enabled, but model metadata failed: {oa_metadata_detail}"
-
-        models.append(
-            ModelInfo(
-                provider="openai",
-                model=settings.CLOUD_MODEL,
-                available=oa_configured and oa_enabled and oa_metadata_ok,
-                kind="cloud",
-                configured=oa_configured,
-                enabled=oa_enabled,
-                reachable=oa_metadata_ok,
-                verification="model_metadata" if oa_metadata_ok else "credential_presence",
-                role="cloud",
-                is_default=False,
-                context_window=None,
-                base_url=settings.CLOUD_BASE_URL,
-                detail=oa_detail,
-            )
-        )
 
         return models
 
-    def discover_models(self, api_key: str) -> ModelDiscoveryResult:
+    def discover_models(
+        self, api_key: str, provider: str = "openai"
+    ) -> ModelDiscoveryResult:
         """List models for a caller-supplied key and verify the key itself.
 
         The catalog request is read-only. Because some providers expose the
@@ -168,28 +163,43 @@ class Orchestrator:
         before the UI presents the models as usable. The key is never stored
         or echoed back.
         """
-        from app.providers import OpenAIProvider
-
-        provider = OpenAIProvider(api_key=api_key)
-        models = provider.discover_models()
+        provider_name = settings.normalize_provider(provider)
+        client = OpenAIProvider(
+            provider_name=provider_name, api_key=api_key, byok=True
+        )
+        models = client.discover_models()
         model_ids = [str(entry["id"]) for entry in models if entry.get("id")]
-        validated, detail = provider.verify_api_key(api_key, model_ids)
+        validated, detail = client.verify_api_key(api_key, model_ids)
         return ModelDiscoveryResult(
             models=models,
             validated=validated,
             detail=detail,
         )
 
-    def process(self, request: RouteRequest, provider_api_key: str | None = None) -> RouteResponse:
+    def process(
+        self,
+        request: RouteRequest,
+        provider_api_key: str | None = None,
+        byok_provider: str | None = None,
+    ) -> RouteResponse:
         """
         Execute the full routing and generation pipeline.
 
-        ``provider_api_key`` is an optional per-request BYOK credential. It is
-        used only for cloud generation during this request (including the
-        bounded fallback and quality retry) and is never persisted.
+        ``provider_api_key`` is an optional per-request BYOK credential that
+        belongs to ``byok_provider`` (defaults to the primary provider id
+        ``"openai"`` for backward compatibility). The key is sent only to
+        targets belonging to that provider during this request, including the
+        bounded fallback and quality retry, and is never persisted.
         """
         request_id = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
+        if provider_api_key and not byok_provider:
+            byok_provider = "openai"
+        scope = (
+            settings.normalize_provider(byok_provider)
+            if provider_api_key and byok_provider
+            else None
+        )
 
         # 1. Classification + multi-dimensional analysis. The time spent
         #    here (and in step 2) is the router's OWN inference overhead,
@@ -208,6 +218,7 @@ class Orchestrator:
             manual_model=request.model,
             estimated_input_tokens=dimensions.estimated_tokens,
             max_tokens=request.max_tokens,
+            byok_provider=scope,
         )
         decision: RouteDecision = engine_decision.decision
         fallback_target = engine_decision.fallback
@@ -226,6 +237,7 @@ class Orchestrator:
             top_p=request.top_p,
             allow_fallback=request.allow_fallback,
             provider_api_key=provider_api_key,
+            byok_provider=scope,
         )
 
         # 4. Quality gate: an inadequate answer from a cheaper target may
@@ -257,6 +269,7 @@ class Orchestrator:
                     top_p=request.top_p,
                     allow_fallback=False,
                     provider_api_key=provider_api_key,
+                    byok_provider=scope,
                 )
                 if retry.status == RequestStatus.SUCCESS and retry.response is not None:
                     # Keep the user's total wait honest: both attempts count.

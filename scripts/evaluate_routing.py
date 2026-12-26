@@ -2,9 +2,13 @@
 Experiment 2 — Routing Evaluation.
 
 Compares three routing strategies using the exact same prompt benchmark set:
-1. Baseline: Fixed Single-Model Routing (every request to a single fixed model).
+1. Baseline: Fixed Single-Model Routing (every request to the strongest
+   configured cloud target).
 2. Rule-Based Routing: Automatic routing driven by keyword/regex task classification.
 3. ML-Based Routing: Automatic routing driven by TF-IDF + Logistic Regression.
+
+Requires at least one active cloud provider (key configured and provider
+enabled; see .env.example). Everything runs against the real cloud targets.
 
 Measures:
 - Mean and Median Latency (ms)
@@ -29,6 +33,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 from app.classifiers import MLClassifier, RuleBasedClassifier
 from app.config import settings
 from app.router import FallbackManager, RoutingEngine, Target
+from app.router.model_registry import build_registry, strongest_profile
 from app.schemas import RequestStatus, RoutingMode
 from app.services.quality import evaluate_quality_heuristic
 
@@ -74,8 +79,26 @@ def run_configuration(config_name: str, routing_strategy: str, prompts: list[dic
     fallbacks = 0
     successes = 0
 
-    # Fixed baseline target
-    fixed_target = Target(provider="ollama", model=settings.OLLAMA_MODEL)
+    profiles = build_registry()
+    if not profiles:
+        raise SystemExit(
+            "No active cloud targets. Configure and enable at least one provider "
+            "(CLOUD_API_KEY + CLOUD_ENABLED, or GROQ_API_KEY + GROQ_ENABLED)."
+        )
+
+    # Fixed baseline target: the strongest configured cloud model. The
+    # fallback is the next strongest distinct target so a provider outage
+    # does not turn every sample into a failure.
+    fixed_profile = strongest_profile(profiles)
+    assert fixed_profile is not None
+    fixed_target = Target(provider=fixed_profile.provider, model=fixed_profile.model)
+    distinct = [p for p in profiles if p.key != fixed_profile.key]
+    fixed_fallback_profile = strongest_profile(distinct)
+    fixed_fallback = (
+        Target(provider=fixed_fallback_profile.provider, model=fixed_fallback_profile.model)
+        if fixed_fallback_profile
+        else None
+    )
 
     for item in prompts:
         p = item["prompt"]
@@ -84,7 +107,7 @@ def run_configuration(config_name: str, routing_strategy: str, prompts: list[dic
         if routing_strategy == "fixed":
             # Strategy 1: Fixed single-model baseline
             primary = fixed_target
-            fallback = Target(provider="openai", model=settings.CLOUD_MODEL) if settings.cloud_active else None
+            fallback = fixed_fallback
             dec_reason = "Fixed baseline model"
             cat_detected = cat_expected
 
@@ -186,15 +209,19 @@ def run_experiment_2(quick: bool = True):
     rule_res = run_configuration("Config 2: Rule-Based Routing", "rule_based", test_prompts)
     ml_res = run_configuration("Config 3: ML-Based Routing", "ml_based", test_prompts)
 
+    profiles = build_registry()
     report = {
         "experiment": "Experiment 2 - Routing Evaluation",
         "benchmark_prompts_count": len(test_prompts),
         "hardware_environment": {
-            "gpu": "NVIDIA GeForce RTX 3050 Laptop (4GB VRAM)",
-            "system_ram": "16 GB",
-            "os": "Windows",
-            "ollama_model": settings.OLLAMA_MODEL,
-            "cloud_model": settings.CLOUD_MODEL,
+            "deployment": "cloud-only",
+            "active_providers": ", ".join(settings.active_providers) or "none",
+            "routing_targets": ", ".join(p.key for p in profiles),
+            "fixed_baseline": (
+                f"{strongest_profile(profiles).provider}:{strongest_profile(profiles).model}"
+                if profiles and strongest_profile(profiles)
+                else "n/a"
+            ),
         },
         "configurations": [baseline_res, rule_res, ml_res],
     }

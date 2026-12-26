@@ -1,7 +1,7 @@
 """
 Base provider interface and custom exceptions.
 
-Every LLM provider adapter (Ollama, OpenAI-compatible, etc.) must inherit
+Every LLM provider adapter (OpenAI-compatible cloud endpoints) must inherit
 from BaseProvider and implement generate() and is_available().
 
 The exception hierarchy defines which failures are eligible for
@@ -76,13 +76,13 @@ class BaseProvider(ABC):
     @property
     @abstractmethod
     def name(self) -> str:
-        """Provider identifier, e.g. 'ollama' or 'openai'."""
+        """Provider identifier, e.g. 'openai' or 'groq'."""
         ...
 
     @property
     @abstractmethod
     def model_name(self) -> str:
-        """Model tag currently configured, e.g. 'qwen2.5:3b'."""
+        """Model tag currently configured, e.g. 'qwen/qwen4-35b-a3b'."""
         ...
 
     @abstractmethod

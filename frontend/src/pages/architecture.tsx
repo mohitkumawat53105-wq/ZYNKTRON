@@ -3,13 +3,11 @@ import {
   ArrowRight,
   BrainCircuit,
   Cloud,
-  Cpu,
   Database,
   ExternalLink,
   GitBranch,
   Globe,
   HardDrive,
-  KeyRound,
   Lock,
   MonitorSmartphone,
   Server,
@@ -47,7 +45,8 @@ const STAGES = [
   {
     icon: GitBranch,
     title: 'Routing policy',
-    description: 'Auto mode maps the category to a primary and a distinct fallback target. Manual mode overrides it.',
+    description:
+      'Auto mode scores active cloud targets on capability, cost, latency, availability, and expected quality, with one distinct fallback. Manual mode overrides it.',
   },
   {
     icon: Workflow,
@@ -143,38 +142,44 @@ export function ArchitecturePage() {
                 Could not read provider targets. Check that the API is reachable, then refresh this page.
               </div>
             )}
-            {models.map((model) => (
-              <div
-                key={`${model.provider}-${model.model}`}
-                className="flex items-start justify-between gap-3 rounded-xl border border-foreground/[0.06] bg-card px-3.5 py-3"
-              >
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-foreground/[0.07] bg-card">
-                    {model.kind === 'local' ? (
-                      <Cpu className="size-3.5 text-brand" />
-                    ) : (
+            {models.map((model) => {
+              const endpoint =
+                model.provider === 'openai'
+                  ? cloudEndpointLabel(model.base_url)
+                  : providerLabel(model.provider)
+              return (
+                <div
+                  key={`${model.provider}-${model.model}`}
+                  className="flex items-start justify-between gap-3 rounded-xl border border-foreground/[0.06] bg-card px-3.5 py-3"
+                >
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-foreground/[0.07] bg-card">
                       <Cloud className="size-3.5 text-sand/70" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="truncate font-mono text-[11px] text-foreground/70">{model.model}</div>
-                    <div className="mt-0.5 text-[10px] text-foreground/45">
-                      {model.provider === 'openai'
-                        ? cloudEndpointLabel(model.base_url)
-                        : providerLabel(model.provider)}{' '}
-                      · {model.kind} · role {model.role}
                     </div>
-                    {model.detail && (
-                      <div className="mt-1 line-clamp-2 text-[9.5px] leading-relaxed text-foreground/45">{model.detail}</div>
-                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate font-mono text-[11px] text-foreground/70">{model.model}</span>
+                        {model.tier && (
+                          <Badge variant="muted" className="px-1.5 py-0 text-[9px]">
+                            {model.tier}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-foreground/45">
+                        {endpoint} · {providerLabel(model.provider)} · {model.kind} · role {model.role}
+                      </div>
+                      {model.detail && (
+                        <div className="mt-1 line-clamp-2 text-[9.5px] leading-relaxed text-foreground/45">{model.detail}</div>
+                      )}
+                    </div>
                   </div>
+                  <span className="mt-1 flex shrink-0 items-center gap-1.5 text-[9.5px] text-foreground/50">
+                    <StatusDot ok={model.available} />
+                    {model.available ? 'ready' : model.enabled ? 'down' : 'off'}
+                  </span>
                 </div>
-                <span className="mt-1 flex shrink-0 items-center gap-1.5 text-[9.5px] text-foreground/50">
-                  <StatusDot ok={model.available} />
-                  {model.available ? 'ready' : model.enabled ? 'down' : 'off'}
-                </span>
-              </div>
-            ))}
+              )
+            })}
             {!modelsQuery.isLoading && !modelsQuery.isError && models.length === 0 && (
               <p className="py-4 text-center text-[11px] text-foreground/45">No provider targets configured.</p>
             )}
@@ -234,7 +239,11 @@ export function ArchitecturePage() {
                 ['Timeout', `${system.request_timeout_seconds}s`],
                 ['Max prompt', `${formatNumber(system.max_prompt_length)} chars`],
                 ['Classifier', system.default_classifier],
-                ['Ollama context', formatNumber(system.ollama_num_ctx)],
+                [
+                  'Active providers',
+                  system.active_providers.length ? system.active_providers.join(', ') : 'none',
+                ],
+                ['Providers configured', String(system.providers.length)],
                 ['Temperature default', String(system.default_temperature)],
                 ['Top-P default', String(system.default_top_p)],
                 ['Max output', formatNumber(system.max_output_tokens)],
@@ -261,7 +270,7 @@ export function ArchitecturePage() {
                   <Database className="size-3.5 text-foreground/45" /> Prompt storage
                 </span>
                 <Badge variant={system.store_prompts ? 'warning' : 'success'}>
-                  {system.store_prompts ? 'enabled (local)' : 'disabled'}
+                  {system.store_prompts ? 'enabled' : 'disabled'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
@@ -270,23 +279,30 @@ export function ArchitecturePage() {
                 </span>
                 <Badge variant="muted">{system.database_path_configured ? 'configured' : 'unknown'}</Badge>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
-                <span className="flex items-center gap-2 text-foreground/55">
-                  <KeyRound className="size-3.5 text-foreground/45" /> Cloud API key
-                </span>
-                <Badge variant={system.cloud_configured ? 'success' : 'muted'}>
-                  {system.cloud_configured ? 'present server-side' : 'missing'}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]">
-                <span className="flex items-center gap-2 text-foreground/55">
-                  <Globe className="size-3.5 text-foreground/45" /> Cloud endpoint
-                </span>
-                <Badge variant={system.cloud_provider ? 'success' : 'warning'} title={system.cloud_base_url}>
-                  {cloudEndpointLabel(system.cloud_base_url)}
-                  {system.cloud_provider ? ' · enabled' : ' · disabled'}
-                </Badge>
-              </div>
+              {system.providers.map((provider) => (
+                <div
+                  key={provider.provider}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[11px]"
+                >
+                  <span className="flex min-w-0 items-center gap-2 text-foreground/55">
+                    <Globe className="size-3.5 shrink-0 text-foreground/45" />
+                    <span className="min-w-0">
+                      <span className="block truncate">{cloudEndpointLabel(provider.base_url)}</span>
+                      <span className="block truncate font-mono text-[9px] text-foreground/35">
+                        {provider.provider} · {provider.credential_env} · {provider.enabled_env}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    <Badge variant={provider.configured ? 'success' : 'muted'}>
+                      {provider.configured ? 'key set' : 'no key'}
+                    </Badge>
+                    <Badge variant={provider.active ? 'accent' : provider.enabled ? 'warning' : 'muted'}>
+                      {provider.active ? 'active' : provider.enabled ? 'enabled · no key' : 'disabled'}
+                    </Badge>
+                  </span>
+                </div>
+              ))}
               <div className="flex items-start gap-2 rounded-lg border border-foreground/[0.05] bg-card px-3 py-2.5 text-[10px] leading-relaxed text-foreground/45">
                 <TriangleAlert className="mt-0.5 size-3 shrink-0 text-amber-400/50" />
                 Provider keys are read only by the backend. The React bundle uses {API_ORIGIN} and never sees
@@ -296,7 +312,7 @@ export function ArchitecturePage() {
                 <div className="flex items-start gap-2 rounded-lg border border-amber-500/12 bg-amber-400/[0.025] px-3 py-2.5 text-[10px] leading-relaxed text-amber-100/45">
                   <TriangleAlert className="mt-0.5 size-3 shrink-0" />
                   No second distinct target is currently active. Fallback is configured but cannot rescue a
-                  complete local outage until another target is enabled.
+                  provider outage until another target or provider is enabled.
                 </div>
               )}
             </CardContent>
@@ -324,7 +340,8 @@ export function ArchitecturePage() {
               <tbody>
                 {[
                   ['POST', '/route', 'Classify, route, generate, log, and return a full trace.'],
-                  ['GET', '/models', 'Live server and model-tag availability.'],
+                  ['GET', '/models', 'Configured cloud targets with live one-token chat-probe availability.'],
+                  ['POST', '/models/discover', 'Read one provider catalog with a caller-supplied key (never stored).'],
                   ['GET', '/system/info', 'Safe runtime configuration for the UI.'],
                   ['GET', '/history', 'Paginated request metadata with filters and search.'],
                   ['GET', '/analytics', 'Aggregates, latency percentiles, and daily series.'],

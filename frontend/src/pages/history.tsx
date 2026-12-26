@@ -143,7 +143,7 @@ export function HistoryPage() {
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/15 bg-amber-400/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-200/60">
           <ShieldQuestion className="mt-0.5 size-3.5 shrink-0" />
           Prompt text storage is disabled. History still records routing metadata, latency, tokens, and errors.
-          Set <span className="font-mono">STORE_PROMPTS=true</span> on the server for a local demo to search prompts.
+          Set <span className="font-mono">STORE_PROMPTS=true</span> on the server so History can search prompts.
         </div>
       )}
 
@@ -194,7 +194,7 @@ export function HistoryPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All providers</SelectItem>
-                  {(providers.length ? providers : ['ollama', 'openai']).map((value) => (
+                  {(providers.length ? providers : ['openai', 'groq']).map((value) => (
                     <SelectItem key={value} value={value}>
                       {providerLabel(value)}
                     </SelectItem>

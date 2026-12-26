@@ -514,8 +514,8 @@ export function AnalyticsPage() {
 
                       <p className="text-[10px] leading-relaxed text-foreground/45">
                         {analytics.pricing_complete
-                          ? 'All successful requests carry provider-reported tokens and a known price. Local targets price at $0 API spend.'
-                          : `${formatNumber(analytics.unpriced_requests)} successful request(s) lacked tokens or a known price; savings are withheld until pricing is complete.`}
+                          ? 'All successful requests carry provider-reported tokens and a known published list price.'
+                          : `${formatNumber(analytics.unpriced_requests)} successful request(s) lacked tokens or a published price; savings are withheld until pricing is complete.`}
                       </p>
                     </>
                   ) : (

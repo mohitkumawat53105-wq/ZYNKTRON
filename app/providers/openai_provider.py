@@ -2,16 +2,16 @@
 OpenAI-compatible Provider Adapter.
 
 Connects to any endpoint that speaks the OpenAI /chat/completions protocol:
-OpenAI, OpenRouter, Groq, DeepSeek, Together, Mistral, LM Studio, vLLM, or
-another Ollama's /v1 surface. The endpoint and model are configured with
-CLOUD_BASE_URL and CLOUD_MODEL in .env.
+NVIDIA NIM (the default primary provider id ``openai``), Groq (provider id
+``groq``), OpenAI, OpenRouter, DeepSeek, Together, or another compatible
+endpoint. Endpoint, key, and models are configured per provider in .env.
 
-Like the rest of the cloud path, server-key generation is gated by
-CLOUD_ENABLED: a key can exist while the account has no credit or the model
-name is wrong, so automatic routing must not send traffic until the operator
-explicitly enables cloud execution. A caller-supplied BYOK key is an explicit
-per-request choice and may be used while the server-wide switch is off; it is
-never stored.
+Server-key generation is gated by each provider's explicit enable switch
+(CLOUD_ENABLED / GROQ_ENABLED): a key can exist while the account has no
+credit or a model name is wrong, so automatic routing must not send traffic
+until the operator enables that provider. A caller-supplied BYOK key is an
+explicit per-request choice for its provider and may be used while the
+server-wide switch is off; it is never stored.
 """
 
 from __future__ import annotations
@@ -42,18 +42,26 @@ class OpenAIProvider(BaseProvider):
         base_url: str | None = None,
         timeout: float | None = None,
         byok: bool = False,
+        provider_name: str = "openai",
     ):
-        self._model = model or settings.CLOUD_MODEL
-        self._api_key = api_key if api_key is not None else settings.CLOUD_API_KEY
+        self._provider_name = settings.normalize_provider(provider_name)
+        self._model = model or settings.default_model_for(self._provider_name)
+        self._api_key = (
+            api_key
+            if api_key is not None
+            else settings.provider_api_key(self._provider_name)
+        )
         # A caller-supplied key (BYOK) is an explicit, per-request choice, so
-        # it may generate even when the server's own cloud routing is disabled.
+        # it may generate even when the server's own provider switch is off.
         self._byok = byok and bool(str(self._api_key).strip())
-        self._base_url = (base_url or settings.CLOUD_BASE_URL).rstrip("/")
+        self._base_url = (
+            base_url or settings.provider_base_url(self._provider_name)
+        ).rstrip("/")
         self._timeout = timeout if timeout is not None else float(settings.REQUEST_TIMEOUT_SECONDS)
 
     @property
     def name(self) -> str:
-        return "openai"
+        return self._provider_name
 
     @property
     def model_name(self) -> str:
@@ -65,12 +73,28 @@ class OpenAIProvider(BaseProvider):
 
     @property
     def enabled(self) -> bool:
-        return settings.CLOUD_ENABLED
+        return settings.provider_enabled(self._provider_name)
+
+    @property
+    def _key_env(self) -> str:
+        return settings.provider_credential_env(self._provider_name)
+
+    @property
+    def _base_env(self) -> str:
+        return settings.provider_base_url_env(self._provider_name)
+
+    @property
+    def _models_env(self) -> str:
+        return settings.provider_models_env(self._provider_name)
+
+    @property
+    def _enabled_env(self) -> str:
+        return settings.provider_enabled_env(self._provider_name)
 
     @property
     def _headers(self) -> dict[str, str]:
         return {
-            "Authorization": f"Bearer {self._api_key.strip()}",
+            "Authorization": f"Bearer {str(self._api_key).strip()}",
             "Content-Type": "application/json",
         }
 
@@ -83,7 +107,7 @@ class OpenAIProvider(BaseProvider):
 
     def _redact(self, text: str, extra_key: str | None = None) -> str:
         """Remove configured/caller-supplied keys from error text, if present."""
-        keys = [(self._api_key or "").strip()]
+        keys = [str(self._api_key or "").strip()]
         if extra_key:
             keys.append(extra_key.strip())
         for key in keys:
@@ -93,45 +117,72 @@ class OpenAIProvider(BaseProvider):
 
     def is_available(self) -> bool:
         """Returns True only if an API key is present."""
-        return bool(self._api_key and self._api_key.strip())
+        return bool(self._api_key and str(self._api_key).strip())
 
     def check_model_access(self) -> tuple[bool, str]:
         """
-        Verify the key and model name without consuming generation quota.
+        Verify key, endpoint, and chat-model access with a minimal request.
 
-        GET /models is cheap on every OpenAI-compatible provider and catches
-        invalid keys, wrong base URLs, and unknown model tags. A successful
-        listing does not prove the account has credit, so callers must keep
-        generation opt-in regardless of this result.
+        Some providers (including NVIDIA's hosted NIM catalog) list models
+        publicly or globally even when the account cannot call them, so a
+        GET /models check is not sufficient. A one-token POST to
+        /chat/completions is the reliable, cheap signal. A 2xx or 429 (which
+        happens after authentication) means the model is callable; callers
+        still keep generation opt-in and this probe result is cached briefly.
         """
         if not self.is_available():
-            return False, "Cloud API key is not configured."
+            return False, f"{self._key_env} is not configured."
+
+        payload = {
+            "model": self._model,
+            "messages": [{"role": "user", "content": "ping"}],
+            "temperature": 0,
+            "max_tokens": 1,
+            "stream": False,
+        }
         try:
-            with httpx.Client(timeout=5.0) as client:
-                res = client.get(f"{self._base_url}/models", headers=self._headers)
-        except httpx.HTTPError as exc:
-            return False, f"Cannot reach {self._base_url}: {exc}"
+            with httpx.Client(timeout=8.0) as client:
+                res = client.post(
+                    f"{self._base_url}/chat/completions",
+                    json=payload,
+                    headers=self._headers,
+                )
+        except httpx.TimeoutException:
+            return False, (
+                f"Timed out verifying '{self._model}' at {self._base_url} "
+                "within 8 seconds."
+            )
+        except httpx.RequestError as exc:
+            return False, f"Cannot reach {self._base_url}: {self._redact(str(exc))}"
+
         if res.status_code in (401, 403):
-            return False, f"Authentication failed (HTTP {res.status_code}). Check CLOUD_API_KEY."
+            return False, (
+                f"Authentication failed (HTTP {res.status_code}). "
+                f"Check {self._key_env}."
+            )
+        if res.status_code == 429:
+            return True, (
+                f"Key accepted by {self._base_url}, which rate-limited the "
+                "one-token chat probe."
+            )
         if res.status_code == 404:
             return False, (
-                f"Endpoint {self._base_url} returned 404 for /models. "
-                "Check CLOUD_BASE_URL."
+                f"Model '{self._model}' was not found at {self._base_url} "
+                f"(HTTP 404). Check {self._models_env}."
             )
-        if res.status_code >= 400:
-            return False, f"Model listing failed (HTTP {res.status_code}): {res.text[:200]}"
-        try:
-            data = res.json()
-            ids = {m.get("id") for m in data.get("data", []) if isinstance(m, dict)}
-        except Exception:
-            return False, "Model listing returned an unreadable payload."
-        if not ids:
-            return True, f"Key accepted by {self._base_url}; provider exposes no model list."
-        if self._model in ids:
-            return True, f"Model '{self._model}' listed by {self._base_url}."
+        if res.status_code >= 500:
+            return False, (
+                f"Provider returned HTTP {res.status_code} for the chat probe: "
+                f"{self._redact(res.text[:200])}"
+            )
+        if 200 <= res.status_code < 300:
+            return True, (
+                f"Key and model '{self._model}' accepted by {self._base_url} "
+                "(one-token chat probe)."
+            )
         return False, (
-            f"Key accepted, but model '{self._model}' is not offered here. "
-            "Check CLOUD_MODEL."
+            f"Chat probe for '{self._model}' was rejected "
+            f"(HTTP {res.status_code}): {self._redact(res.text[:200])}"
         )
 
     def discover_models(self, api_key: str | None = None) -> list[dict[str, Any]]:
@@ -179,7 +230,7 @@ class OpenAIProvider(BaseProvider):
         if response.status_code == 404:
             raise ProviderUnavailable(
                 f"Endpoint {self._base_url} returned 404 for /models. "
-                "Check CLOUD_BASE_URL.",
+                f"Check {self._base_env}.",
                 provider=self.name,
             )
         if response.status_code >= 400:
@@ -227,11 +278,14 @@ class OpenAIProvider(BaseProvider):
         "mini",
         "flash",
         "small",
+        "gpt-oss-20b",
+        "20b",
         "e4b",
         "a3b",
         "3b",
         "4b",
         "8b",
+        "120b",
     )
     _PROBE_EXCLUDES = (
         "embed",
@@ -255,12 +309,25 @@ class OpenAIProvider(BaseProvider):
     )
 
     @classmethod
-    def _probe_candidates(cls, model_ids: list[str]) -> list[str]:
+    def _probe_candidates(
+        cls,
+        model_ids: list[str],
+        preferred_models: list[str] | None = None,
+    ) -> list[str]:
         """Pick up to two likely chat models for a cheap auth probe."""
+        available = {model_id for model_id in model_ids if model_id}
+        chosen: list[str] = []
+        for preferred in preferred_models or []:
+            if preferred in available and preferred not in chosen:
+                chosen.append(preferred)
+            if len(chosen) >= 2:
+                return chosen
+
         usable = [
             model_id
             for model_id in model_ids
             if model_id
+            and model_id not in chosen
             and not any(marker in model_id.lower() for marker in cls._PROBE_EXCLUDES)
         ]
 
@@ -272,12 +339,13 @@ class OpenAIProvider(BaseProvider):
             return (len(cls._PROBE_HINTS), len(model_id), model_id)
 
         usable.sort(key=rank)
-        return usable[:2]
+        return (chosen + usable)[:2]
 
     def verify_api_key(
         self,
         api_key: str,
         model_ids: list[str],
+        preferred_models: list[str] | None = None,
     ) -> tuple[bool, str]:
         """
         Confirm that a caller-supplied key is accepted by the provider.
@@ -299,7 +367,7 @@ class OpenAIProvider(BaseProvider):
                 provider=self.name,
             )
 
-        candidates = self._probe_candidates(model_ids)
+        candidates = self._probe_candidates(model_ids, preferred_models)
         if not candidates:
             return (
                 False,
@@ -391,14 +459,15 @@ class OpenAIProvider(BaseProvider):
         """Execute prompt generation via POST {base_url}/chat/completions."""
         if not self.is_available():
             raise ProviderAuthenticationError(
-                "Cloud API key is not configured. Set CLOUD_API_KEY in .env.",
+                f"{self._key_env} is not configured. Set {self._key_env} in .env.",
                 provider=self.name,
             )
 
-        if not settings.CLOUD_ENABLED and not self._byok:
+        if not self.enabled and not self._byok:
             raise ProviderUnavailable(
-                "Cloud generation is disabled. Set CLOUD_ENABLED=true "
-                "after verifying the key, model, and account credit.",
+                f"Generation is disabled for provider '{self.name}'. Set "
+                f"{self._enabled_env}=true after verifying the key, models, "
+                "and account credit.",
                 provider=self.name,
             )
 
@@ -428,14 +497,14 @@ class OpenAIProvider(BaseProvider):
             ) from exc
         except httpx.RequestError as exc:
             raise ProviderUnavailable(
-                f"Cannot connect to {self._base_url}: {exc}",
+                f"Cannot connect to {self._base_url}: {self._redact(str(exc))}",
                 provider=self.name,
             ) from exc
 
         if response.status_code in (401, 403):
             raise ProviderAuthenticationError(
                 f"Authentication failed (HTTP {response.status_code}): "
-                f"{self._redact(response.text[:300])}",
+                f"{self._redact(response.text[:300])}. Check {self._key_env}.",
                 provider=self.name,
             )
         if response.status_code == 429:
@@ -447,7 +516,7 @@ class OpenAIProvider(BaseProvider):
         if response.status_code == 404:
             raise ProviderBadRequest(
                 f"Model '{self._model}' not found at {self._base_url} (HTTP 404). "
-                "Check CLOUD_MODEL.",
+                f"Check {self._models_env}.",
                 provider=self.name,
             )
         if response.status_code >= 500:
@@ -474,12 +543,11 @@ class OpenAIProvider(BaseProvider):
             ) from exc
 
         # An empty answer is a failed generation, not a success. Reasoning
-        # models (e.g. Nemotron on NVIDIA NIM) can spend the entire max_tokens
-        # budget on reasoning_content and return finish_reason="length" with
-        # no answer text — reporting that as success would hand the user an
-        # empty answer and inflate quality metrics. ProviderUnavailable is
-        # fallback-eligible, so the same request gets one try on a target
-        # that can answer within the budget.
+        # models can spend the entire max_tokens budget on reasoning_content
+        # and return finish_reason="length" with no answer text — reporting
+        # that as success would hand the user an empty answer and inflate
+        # quality metrics. ProviderUnavailable is fallback-eligible, so the
+        # same request gets one try on a target that can answer within budget.
         if not text.strip():
             finish_reason = choice.get("finish_reason") or "unknown"
             if finish_reason == "length":

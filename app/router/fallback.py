@@ -49,19 +49,27 @@ class FallbackManager:
         top_p: float = 0.9,
         allow_fallback: bool = True,
         provider_api_key: str | None = None,
+        byok_provider: str | None = None,
     ) -> ExecutionOutcome:
         """
         Execute request with bounded fallback.
 
-        ``provider_api_key`` is an optional per-request BYOK credential. It is
-        forwarded only to OpenAI-compatible targets and is never logged or
-        persisted; local targets ignore it.
+        ``provider_api_key`` is an optional per-request BYOK credential for
+        ``byok_provider`` (defaults to the primary provider id ``"openai"``).
+        It is forwarded ONLY to targets belonging to that provider and is
+        never logged or persisted. Targets on other providers use the server's
+        configured credential.
         """
         start_time = time.perf_counter()
         token_budget = max_tokens if max_tokens is not None else settings.DEFAULT_MAX_TOKENS
+        key_provider = (
+            settings.normalize_provider(byok_provider or "openai")
+            if provider_api_key
+            else None
+        )
 
         def build(provider_name: str, model_name: str):
-            if provider_api_key:
+            if provider_api_key and provider_name == key_provider:
                 return get_provider(provider_name, model_name, api_key=provider_api_key)
             return get_provider(provider_name, model_name)
 

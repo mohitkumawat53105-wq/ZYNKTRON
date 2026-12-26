@@ -10,16 +10,15 @@ Starts everything needed to open ZYNKTRON from any device:
 
 What it does, in order:
   1. Builds frontend/dist if missing (the API serves it - one port, one origin).
-  2. Starts Ollama if it is not already listening on 11434.
-  3. Starts the API on 0.0.0.0:8000 if it is not already listening.
-  4. Starts a public tunnel and prints the URL:
+  2. Starts the API on 0.0.0.0:8000 if it is not already listening.
+  3. Starts a public tunnel and prints the URL:
        - NGROK_AUTHTOKEN + NGROK_DOMAIN in .env -> a PERMANENT ngrok URL
          (free account: https://dashboard.ngrok.com -> Your Authtoken and
           a free static dev domain). Same address on every run.
        - otherwise -> free Cloudflare quick tunnel; the URL changes each run.
 
-Ollama and the API are started detached and keep running after this window
-closes; only the tunnel belongs to this window (Ctrl+C ends the public URL).
+The API is started detached and keeps running after this window closes;
+only the tunnel belongs to this window (Ctrl+C ends the public URL).
 Logs land in tools\logs\.
 
 NOTE: keep this file ASCII-only. Windows PowerShell 5.1 reads scripts as
@@ -96,7 +95,6 @@ if ($Stop) {
             Write-Host "$proc (public tunnel) stopped."
         }
     }
-    Write-Host "Ollama was left running (stop it from the Ollama tray icon if desired)."
     Write-Host "The Vite dev server (5173), if open in another terminal, was left running too."
     exit 0
 }
@@ -113,27 +111,7 @@ if ($Rebuild -or -not (Test-Path $distIndex)) {
     if (-not (Test-Path $distIndex)) { throw "build finished but $distIndex is missing" }
 }
 
-# --- 2. Ollama (local model) -------------------------------------------
-if (Get-PortListener 11434) {
-    Write-Host "Ollama already running (11434)." -ForegroundColor DarkGray
-} else {
-    $ollama = Get-Command ollama -ErrorAction SilentlyContinue
-    if (-not $ollama) { Write-Warning "Ollama not found on PATH - the local model target will be unavailable." }
-    else {
-        Write-Host "Starting Ollama..." -ForegroundColor Cyan
-        Start-Process -FilePath $ollama.Source -ArgumentList 'serve' -WindowStyle Hidden `
-            -RedirectStandardOutput (Join-Path $Logs 'ollama.log') `
-            -RedirectStandardError  (Join-Path $Logs 'ollama.err.log')
-        foreach ($i in 1..30) {
-            if (Get-PortListener 11434) { break }
-            Start-Sleep -Milliseconds 800
-        }
-        if (Get-PortListener 11434) { Write-Host "Ollama is up." }
-        else { Write-Warning "Ollama did not come up - see tools\logs\ollama.err.log" }
-    }
-}
-
-# --- 3. API (also serves the built dashboard on port 8000) -------------
+# --- 2. API (also serves the built dashboard on port 8000) -------------
 if (Get-PortListener 8000) {
     Write-Host "API already running (8000)." -ForegroundColor DarkGray
 } else {
@@ -156,7 +134,7 @@ $urls = @(
     "API docs           : http://localhost:8000/docs"
 )
 
-# --- 4. Public tunnel --------------------------------------------------
+# --- 3. Public tunnel --------------------------------------------------
 $publicUrl = $null
 if (-not $NoTunnel) {
     # This script owns the tunnel: replace any stray one so its URL is known.
@@ -207,7 +185,7 @@ if (-not $NoTunnel) {
     }
 }
 
-# --- 5. Summary --------------------------------------------------------
+# --- 4. Summary --------------------------------------------------------
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host " ZYNKTRON is up"
@@ -226,7 +204,7 @@ Write-Host "Keys stay in .env on this PC; the browser never sees them." -Foregro
 if ($publicUrl -and -not $NoTunnel) {
     Write-Host ""
     Write-Host "Tunnel running - keep this window open (Ctrl+C ends the public URL)." -ForegroundColor Yellow
-    Write-Host "The API and Ollama keep running even if you close it."
+    Write-Host "The API keeps running even if you close it."
     # Stay attached to the tunnel process so Ctrl+C ends it cleanly.
     $tunnelProc = if ($token -and $domain) { 'ngrok' } else { 'cloudflared' }
     Wait-Process -Name $tunnelProc -ErrorAction SilentlyContinue

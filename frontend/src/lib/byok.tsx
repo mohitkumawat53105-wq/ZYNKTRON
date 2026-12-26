@@ -1,9 +1,11 @@
 /**
  * Bring-your-own-key (BYOK) session state.
  *
- * The key is deliberately held only in React memory: no localStorage, no
- * sessionStorage, no cookies, no logs. It survives client-side navigation
- * between pages but disappears on refresh or when the user clears it.
+ * A key belongs to exactly one provider ("openai" = primary cloud endpoint,
+ * "groq" = optional second provider). The key is deliberately held only in
+ * React memory: no localStorage, no sessionStorage, no cookies, no logs. It
+ * survives client-side navigation between pages but disappears on refresh or
+ * when the user clears it.
  */
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -13,13 +15,15 @@ type ByokStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface ByokContextValue {
   apiKey: string | null
+  /** Provider that owns the connected key (or the last attempted connect). */
+  provider: string | null
   models: DiscoveredModel[]
   baseUrl: string | null
   validated: boolean
   validationDetail: string | null
   status: ByokStatus
   error: string | null
-  connect: (key: string) => Promise<boolean>
+  connect: (key: string, provider?: string) => Promise<boolean>
   clear: () => void
 }
 
@@ -27,6 +31,7 @@ const ByokContext = createContext<ByokContextValue | null>(null)
 
 export function ByokProvider({ children }: { children: ReactNode }) {
   const [apiKey, setApiKey] = useState<string | null>(null)
+  const [provider, setProvider] = useState<string | null>(null)
   const [models, setModels] = useState<DiscoveredModel[]>([])
   const [baseUrl, setBaseUrl] = useState<string | null>(null)
   const [validated, setValidated] = useState(false)
@@ -35,17 +40,19 @@ export function ByokProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const requestId = useRef(0)
 
-  const connect = useCallback(async (key: string): Promise<boolean> => {
+  const connect = useCallback(async (key: string, providerName = 'openai'): Promise<boolean> => {
     const trimmed = key.trim()
     if (!trimmed) return false
+    const normalizedProvider = providerName.trim().toLowerCase() || 'openai'
 
     const current = ++requestId.current
+    setProvider(normalizedProvider)
     setApiKey(trimmed)
     setStatus('loading')
     setError(null)
 
     try {
-      const data = await discoverProviderModels(trimmed)
+      const data = await discoverProviderModels(trimmed, normalizedProvider)
       if (requestId.current !== current) return false
       setModels(data.models)
       setBaseUrl(data.base_url)
@@ -55,7 +62,8 @@ export function ByokProvider({ children }: { children: ReactNode }) {
       return true
     } catch (caught) {
       if (requestId.current !== current) return false
-      // A key that failed verification must not be used for generation.
+      // A key that failed verification must not be used for generation. Keep
+      // the attempted provider so the UI can explain which target rejected it.
       setApiKey(null)
       setModels([])
       setBaseUrl(null)
@@ -70,6 +78,7 @@ export function ByokProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     requestId.current += 1
     setApiKey(null)
+    setProvider(null)
     setModels([])
     setBaseUrl(null)
     setValidated(false)
@@ -81,6 +90,7 @@ export function ByokProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       apiKey,
+      provider,
       models,
       baseUrl,
       validated,
@@ -92,6 +102,7 @@ export function ByokProvider({ children }: { children: ReactNode }) {
     }),
     [
       apiKey,
+      provider,
       models,
       baseUrl,
       validated,

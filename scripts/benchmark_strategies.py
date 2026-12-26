@@ -142,14 +142,16 @@ _JUDGE_STATE = {"cost_usd": 0.0, "scored": 0, "failed": 0}
 
 def llm_judge(prompt: str, answer: str, category: str) -> int | None:
     """
-    Grade an answer 1-5 with the configured cloud model.
+    Grade an answer 1-5 with an active cloud model.
     Evaluation spend is aggregated separately from strategy spend.
     """
     from app.providers import get_provider
 
-    provider_name = settings.cloud_provider
-    if not provider_name:
+    active = settings.active_providers
+    if not active:
         return None
+    provider_name = active[0]
+    model_name = settings.provider_default_model(provider_name)
     rubric = (
         "You are grading answers. Score 1-5: 5=complete and correct, "
         "4=good with minor gaps, 3=understandable but shallow, "
@@ -159,7 +161,7 @@ def llm_judge(prompt: str, answer: str, category: str) -> int | None:
         f"Answer: {answer[:2000]}"
     )
     try:
-        provider = get_provider(provider_name, settings.cloud_model)
+        provider = get_provider(provider_name, model_name)
         # Reasoning models spend thinking tokens before the digit; an
         # 8-token cap would often produce an empty answer. The prompt still
         # asks for a single digit, so normal models stop almost immediately.
@@ -329,7 +331,10 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
     }
     strong, cheap = _strong_and_cheap()
     ctx["strong"], ctx["cheap"] = strong, cheap
-    ctx["targets"] = [t for t in (strong, cheap) if t is not None]
+    # Random routing is sampled over every active configured target.
+    ctx["targets"] = [
+        Target(profile.provider, profile.model) for profile in ctx["profiles"]
+    ]
     if not ctx["targets"]:
         raise SystemExit("No configured targets — check .env provider settings.")
 
@@ -390,8 +395,8 @@ def run_strategy(strategy: str, prompts: list[dict], args: argparse.Namespace) -
         with lock:
             records.append(record)
 
-    # Local Ollama serialises GPU work anyway; parallelism mainly overlaps
-    # network latency on cloud calls.
+    # All targets are remote cloud endpoints; parallelism overlaps network
+    # latency across provider requests.
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
         futures = [pool.submit(work, i, item) for i, item in enumerate(prompts)]
         for future in futures:
@@ -510,9 +515,11 @@ def build_report(summaries: list[dict], prompts: list[dict], args: argparse.Name
     ]
 
     caveats = [
-        "Spend uses published list prices (see pricing table); local targets "
-        "price at $0 API spend. NVIDIA's hosted catalog bills free credits, "
-        "so its column is the vendor list price, not a receivable.",
+        "Spend uses published list prices (see pricing table). NVIDIA's hosted "
+        "NIM catalog does not publish per-token prices (free credit allowance), "
+        "so its targets are unpriced and spend is withheld rather than imputed "
+        "unless the operator supplies an explicit price override; published "
+        "vendor prices are list-price estimates, not invoices.",
         f"Quality is scored with the shared 1-5 heuristic"
         + (
             " AND an LLM judge (see avg_judge_score)."
@@ -552,7 +559,8 @@ def build_report(summaries: list[dict], prompts: list[dict], args: argparse.Name
     if strong_summary and strong_summary["strategy"] and len(build_registry()) < 2:
         caveats.append(
             "Only one target was configured for this run — strategies are "
-            "not meaningfully distinct. Enable a cloud provider and rerun."
+            "not meaningfully distinct. Configure additional models or a "
+            "second provider and rerun."
         )
 
     return {
@@ -587,12 +595,9 @@ def build_report(summaries: list[dict], prompts: list[dict], args: argparse.Name
         "pricing": pricing,
         "strategies": summaries,
         "hardware_environment": {
-            "gpu": "NVIDIA GeForce RTX 3050 Laptop (4GB VRAM)",
-            "system_ram": "16 GB",
-            "os": "Windows",
-            "ollama_model": settings.OLLAMA_MODEL,
-            "cloud_provider": settings.cloud_provider,
-            "cloud_model": settings.cloud_model,
+            "deployment": "cloud-only",
+            "active_providers": ", ".join(settings.active_providers) or "none",
+            "routing_targets": ", ".join(p.key for p in profiles),
         },
         "caveats": caveats,
     }
